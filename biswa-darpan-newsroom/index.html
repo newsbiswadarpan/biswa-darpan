@@ -77,6 +77,34 @@ textarea{min-height:125px;resize:vertical}
 .user-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .user-role{display:inline-block;padding:4px 9px;border-radius:20px;background:#e8eef5;color:#17324d;font-size:11px;font-weight:800}
 .user-form-box{margin-top:25px;padding:18px;background:#f3f6fb;border-radius:12px;border:1px solid var(--line)}
+.user-dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.user-dashboard-title{display:flex;align-items:center;gap:12px}
+.user-dashboard-icon{width:46px;height:46px;border-radius:14px;background:#e7f1fb;color:#1769aa;display:grid;place-items:center;font-size:23px}
+.user-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.user-stat{padding:15px 17px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbff)}
+.user-stat span{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.user-stat strong{display:block;color:var(--navy);font-size:26px;margin-top:5px}
+.user-stat.admin strong{color:#7045b5}.user-stat.editor strong{color:#1769aa}.user-stat.reporter strong{color:#16845a}
+.user-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.user-toolbar input{flex:1;min-width:210px}.user-toolbar select{width:auto;min-width:160px}
+.user-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0 10px}
+.user-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.user-card{border:1px solid var(--line);border-radius:15px;padding:17px;margin:0;background:#fff;box-shadow:0 4px 14px #102b4608;transition:box-shadow .18s,border-color .18s}
+.user-card:hover{border-color:#b7cde2;box-shadow:0 8px 22px #102b4610}
+.user-card-top{display:flex;align-items:flex-start;gap:12px}
+.user-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:13px;background:#eaf1f8;color:#17324d;display:grid;place-items:center;font-weight:850;font-size:17px}
+.user-card-main{min-width:0;flex:1}.user-card h3{margin:0 0 5px;color:#18334d;font-size:16px;overflow-wrap:anywhere}
+.user-email{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.user-role{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;background:#e8eef5;color:#17324d;font-size:10px;font-weight:850;letter-spacing:.45px}
+.user-role.admin{background:#f1eaff;color:#7045b5}.user-role.editor{background:#e5f2ff;color:#1769aa}.user-role.reporter{background:#e4f7ed;color:#16845a}
+.user-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;padding-top:12px;border-top:1px solid #edf1f5}
+.user-created{font-size:11px;color:var(--muted)}.user-actions{margin-top:0}
+.user-empty{padding:30px 15px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:var(--muted);background:#f8fafc}
+.create-user-panel{padding:20px;border:1px solid #dbe7f2;border-radius:15px;background:#f8fbff}
+.create-user-panel h3{margin:0 0 5px;color:var(--navy)}
+.create-user-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.create-user-grid .wide{grid-column:1/-1}
+.user-edit-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:700px){.user-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.user-card-grid{grid-template-columns:1fr}.create-user-grid{grid-template-columns:1fr}.create-user-grid .wide{grid-column:auto}.user-card-bottom{align-items:flex-start;flex-direction:column}.user-toolbar select{flex:1}}
 hr{border:0;border-top:1px solid var(--line);margin:25px 0}
 @media(max-width:900px){.sidebar{width:220px;flex-basis:220px}.main-content{padding:24px 18px}.grid{gap:10px}}
 @media(max-width:700px){
@@ -281,39 +309,31 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
 
     <!-- USER MANAGEMENT -->
     <section id="usersTab" class="panel hidden">
-      <div class="row between">
-        <div>
-          <h2 class="section-title">User Management</h2>
-          <p class="muted">Admin, Editor ও Reporter Account পরিচালনা করুন।</p>
-        </div>
+      <div class="user-dashboard-head">
+        <div class="user-dashboard-title"><div class="user-dashboard-icon">♙</div><div><h2 class="section-title">User Management</h2><p class="muted" style="margin:5px 0 0">টিমের Account, Role ও Access পরিচালনা করুন</p></div></div>
         <button type="button" class="secondary" id="refreshUsers">↻ Refresh Users</button>
       </div>
-
-      <h3 style="margin-top:24px">➕ Create New User</h3>
-      <form id="createUserForm">
-        <label>Full Name</label>
-        <input id="newUserName" type="text" required>
-        <label>Email Address</label>
-        <input id="newUserEmail" type="email" required>
-        <label>Password (Minimum 8 characters)</label>
-        <input id="newUserPassword" type="password" minlength="8" required>
-        <label>User Role</label>
-        <select id="newUserRole" required>
-          <option value="reporter">Reporter</option>
-          <option value="editor">Editor</option>
-        </select>
-        <button type="submit" id="createUserButton">Create User</button>
-        <p id="createUserMsg"></p>
-      </form>
-
-      <hr>
-      <h3>👥 All Users</h3>
-      <div id="usersList" style="margin-top:15px">
-        <p class="muted">Users loading...</p>
+      <div class="user-stats">
+        <div class="user-stat"><span>Total Users</span><strong id="userCountAll">0</strong></div>
+        <div class="user-stat admin"><span>Admin</span><strong id="userCountAdmin">0</strong></div>
+        <div class="user-stat editor"><span>Editors</span><strong id="userCountEditor">0</strong></div>
+        <div class="user-stat reporter"><span>Reporters</span><strong id="userCountReporter">0</strong></div>
       </div>
-
+      <div class="create-user-panel">
+        <h3>＋ Create New User</h3><p class="muted" style="font-size:13px;margin:5px 0 12px">নতুন টিম সদস্যের Account তৈরি করুন</p>
+        <form id="createUserForm"><div class="create-user-grid">
+          <div><label>Full Name</label><input id="newUserName" type="text" placeholder="সম্পূর্ণ নাম" required></div>
+          <div><label>Email Address</label><input id="newUserEmail" type="email" placeholder="name@example.com" required></div>
+          <div><label>Password (Minimum 8 characters)</label><input id="newUserPassword" type="password" minlength="8" placeholder="কমপক্ষে ৮ অক্ষর" required></div>
+          <div><label>User Role</label><select id="newUserRole" required><option value="reporter">Reporter</option><option value="editor">Editor</option></select></div>
+          <div class="wide"><button type="submit" id="createUserButton">Create User</button><p id="createUserMsg"></p></div>
+        </div></form>
+      </div>
+      <div class="user-section-heading"><div><h3 style="margin:0;color:var(--navy)">Team Members</h3><p class="muted" style="margin:4px 0 0;font-size:12px">সব User-এর তালিকা ও Account পরিচালনা</p></div></div>
+      <div class="user-toolbar"><input id="userSearch" type="search" placeholder="নাম বা Email দিয়ে খুঁজুন..."><select id="userRoleFilter" aria-label="Filter by role"><option value="all">সব Role</option><option value="admin">Admin</option><option value="editor">Editor</option><option value="reporter">Reporter</option></select></div>
+      <div id="usersList" class="user-card-grid"><p class="muted">Users loading...</p></div>
       <div id="editUserPanel" class="user-form-box hidden">
-        <h3>Edit User</h3>
+        <div class="user-edit-heading"><h3 style="margin:0">Edit User Account</h3><span class="muted" style="font-size:12px">Profile & Access</span></div>
         <form id="editUserForm">
           <input type="hidden" id="editUserId">
           <label>Full Name</label>
@@ -940,33 +960,34 @@ async function loadUsers(){
 }
 
 function renderUsers(){
-  if(!cachedUsers.length){
-    $('usersList').innerHTML='<p class="muted">কোনো User পাওয়া যায়নি।</p>';
+  const count=role=>cachedUsers.filter(user=>(user.role||'').toLowerCase()===role).length;
+  $('userCountAll').textContent=cachedUsers.length;
+  $('userCountAdmin').textContent=count('admin');
+  $('userCountEditor').textContent=count('editor');
+  $('userCountReporter').textContent=count('reporter');
+  const search=$('userSearch').value.trim().toLowerCase();
+  const roleFilter=$('userRoleFilter').value;
+  const visible=cachedUsers.filter(user=>{
+    const role=(user.role||'').toLowerCase();
+    return (roleFilter==='all'||role===roleFilter)&&[user.full_name,user.email].some(v=>String(v||'').toLowerCase().includes(search));
+  });
+  if(!visible.length){
+    $('usersList').innerHTML='<div class="user-empty" style="grid-column:1/-1">কোনো User পাওয়া যায়নি। Search বা Role Filter পরিবর্তন করে দেখুন।</div>';
     return;
   }
-
-  $('usersList').innerHTML=cachedUsers.map(user=>{
+  $('usersList').innerHTML=visible.map(user=>{
     const isSelf=user.id===currentUser.id;
-
-    return `
-      <div class="user-card">
-        <div class="row between">
-          <h3>${esc(user.full_name||'Unnamed User')}</h3>
-          <span class="user-role">${esc((user.role||'').toUpperCase())}</span>
-        </div>
-        <div class="user-meta">
-          <div><strong>Email:</strong> ${esc(user.email||'')}</div>
-          <div><strong>Created:</strong> ${user.created_at?new Date(user.created_at).toLocaleString():'—'}</div>
-          ${isSelf?'<div><strong>আপনি বর্তমানে এই Account-এ লগইন করেছেন।</strong></div>':''}
-        </div>
-        <div class="user-actions">
-          <button class="secondary" onclick="openUserEdit('${esc(user.id)}')">Edit / Password</button>
-          ${isSelf?'':`<button class="danger" onclick="deleteUser('${esc(user.id)}')">Delete User</button>`}
-        </div>
-      </div>
-    `;
+    const role=(user.role||'reporter').toLowerCase();
+    const name=user.full_name||'Unnamed User';
+    const initial=esc(name.trim().charAt(0).toUpperCase()||'U');
+    return `<article class="user-card">
+      <div class="user-card-top"><div class="user-avatar">${initial}</div><div class="user-card-main"><h3>${esc(name)}</h3><div class="user-email">${esc(user.email||'Email unavailable')}</div></div><span class="user-role ${esc(role)}">${esc(role.toUpperCase())}</span></div>
+      <div class="user-card-bottom"><div class="user-created">${isSelf?'আপনার বর্তমান Account':('Joined: '+(user.created_at?new Date(user.created_at).toLocaleDateString():'—'))}</div><div class="user-actions"><button class="secondary" onclick="openUserEdit('${esc(user.id)}')">✎ Edit</button>${isSelf?'':`<button class="danger" onclick="deleteUser('${esc(user.id)}')">Delete</button>`}</div></div>
+    </article>`;
   }).join('');
 }
+$('userSearch').addEventListener('input',renderUsers);
+$('userRoleFilter').addEventListener('change',renderUsers);
 
 window.openUserEdit=function(id){
   if(currentRole!=='admin')return;
