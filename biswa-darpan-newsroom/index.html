@@ -257,5 +257,23 @@ $('newPasswordForm').addEventListener('submit', async e => {
   msg('loginMsg', 'নতুন Password সফলভাবে সেট হয়েছে। এখন Login করুন।', true);
 });
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.reload();}});checkSession();
+  
+document.querySelectorAll('[data-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    const tab = button.dataset.tab;
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn === button);
+    });
+
+    $('listTab').classList.toggle('hidden', tab !== 'list');
+    $('composeTab').classList.toggle('hidden', tab !== 'compose');
+
+    if (tab === 'compose' && !$('newsId').value) {
+      resetForm();
+    }
+  });
+});
+
 </script>
 </body></html>
