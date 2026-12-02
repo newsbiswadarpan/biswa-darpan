@@ -354,7 +354,7 @@ async function loadWebsiteBranding() {
     });
   }
 
-  function openArticle(id) {
+  async function openArticle(id) {
     const news = allNews.find(n => n.id === id);
     if (!news) return;
 
