@@ -645,6 +645,91 @@ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.re
 $('refreshTrash').addEventListener('click', loadTrash);
 
 document.querySelectorAll('[data-tab]').forEach(button => {
+  async function loadBranding() {
+  const { data, error } = await db
+    .from('website_settings')
+    .select('logo_url,banner_url')
+    .eq('id', 'main')
+    .maybeSingle();
+
+  if (error) {
+    msg('brandingMessage', error.message);
+    return;
+  }
+
+  $('logoPreview').src = data?.logo_url || '';
+  $('bannerPreview').src = data?.banner_url || '';
+}
+
+async function saveBranding() {
+  const logo = $('logoFile').files[0];
+  const banner = $('bannerFile').files[0];
+
+  if (!logo && !banner) {
+    msg('brandingMessage', 'Please select a Logo or Banner.');
+    return;
+  }
+
+  const updates = {
+    id: 'main',
+    updated_at: new Date().toISOString()
+  };
+
+  async function uploadImage(file, name) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      throw new Error('Only PNG, JPG and WEBP images are allowed.');
+    }
+
+    if (file.size > 50 * 1024 * 1024) {
+      throw new Error('Image size must be under 50 MB.');
+    }
+
+    const ext = file.type === 'image/png' ? 'png' :
+                file.type === 'image/webp' ? 'webp' : 'jpg';
+
+    const path = `${name}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
+
+    const { error } = await db.storage
+      .from('site-branding')
+      .upload(path, file, { contentType: file.type });
+
+    if (error) throw error;
+
+    return db.storage.from('site-branding').getPublicUrl(path).data.publicUrl;
+  }
+
+  try {
+    $('saveBrandingButton').disabled = true;
+
+    if (logo) updates.logo_url = await uploadImage(logo, 'logo');
+    if (banner) updates.banner_url = await uploadImage(banner, 'banner');
+
+    const { error } = await db
+      .from('website_settings')
+      .upsert(updates, { onConflict: 'id' });
+
+    if (error) throw error;
+
+    await loadBranding();
+    msg('brandingMessage', 'Branding saved successfully.', true);
+  } catch (error) {
+    msg('brandingMessage', error.message || 'Upload failed.');
+  } finally {
+    $('saveBrandingButton').disabled = false;
+  }
+}
+
+$('saveBrandingButton').addEventListener('click', saveBranding);
+
+$('logoFile').addEventListener('change', () => {
+  const file = $('logoFile').files[0];
+  if (file) $('logoPreview').src = URL.createObjectURL(file);
+});
+
+$('bannerFile').addEventListener('change', () => {
+  const file = $('bannerFile').files[0];
+  if (file) $('bannerPreview').src = URL.createObjectURL(file);
+});
   button.addEventListener('click', () => {
     const tab = button.dataset.tab;
 
