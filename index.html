@@ -342,7 +342,15 @@
       img.alt = title.textContent;
       article.appendChild(img);
     }
-
+    if (news.video_url) {
+      const video = document.createElement("video");
+      video.src = news.video_url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.playsInline = true;
+      video.setAttribute("aria-label", language === "bn" ? "সংবাদ ভিডিও" : "News video");
+      article.appendChild(video);
+    }
     const body = document.createElement("p");
     body.className = "article-body";
     body.textContent = text(news.body_bn, news.body_en);
