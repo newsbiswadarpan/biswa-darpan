@@ -68,6 +68,8 @@ textarea{min-height:125px;resize:vertical}
 .section-title{margin:0;color:#18334d}
 .form-actions{margin-top:17px}
 .preview-img{max-width:180px;max-height:100px;display:block;margin:10px 0;object-fit:contain;border:1px solid var(--line);border-radius:8px;padding:5px}
+.gallery-thumb{width:112px;height:88px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.gallery-item{position:relative;display:inline-flex;flex-direction:column;gap:5px;margin:6px}
 .backdrop{display:none}
 .user-card{border:1px solid var(--line);border-radius:12px;padding:15px;margin:12px 0;background:#fff}
 .user-card h3{margin:0 0 6px;color:#18334d;font-size:16px}
@@ -225,9 +227,9 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
         </div>
         <div class="two">
           <div>
-            <label>Photo Upload (JPG, PNG, WEBP · Max 10 MB)</label>
+            <label>Cover Photo Upload (JPG, PNG, WEBP · Max 10 MB)</label>
             <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
-            <button type="button" class="secondary" onclick="uploadNewsMedia('photo')">Upload Photo</button>
+            <button type="button" class="secondary" onclick="uploadNewsMedia('photo')">Upload Cover Photo</button>
             <p id="photoMsg" class="muted"></p>
           </div>
           <div>
@@ -236,6 +238,16 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
             <button type="button" class="secondary" onclick="uploadNewsMedia('video')">Upload Video</button>
             <p id="videoMsg" class="muted"></p>
           </div>
+        </div>
+        <div class="panel" style="margin-top:14px;padding:16px;background:#f8fafc">
+          <h3 style="margin:0 0 8px">সংবাদের অতিরিক্ত ছবি (একাধিক)</h3>
+          <label>Gallery Photos (একসঙ্গে একাধিক ছবি নির্বাচন করুন · প্রতিটি সর্বোচ্চ 10 MB)</label>
+          <input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <div class="row form-actions">
+            <button type="button" id="uploadGalleryButton" class="secondary">Upload Gallery Photos</button>
+          </div>
+          <p id="galleryMsg" class="muted"></p>
+          <div id="galleryPreview" class="row" style="align-items:flex-start"></div>
         </div>
         <label>Video URL (optional)</label>
         <input id="videoUrl" type="url" placeholder="https://...">
@@ -597,6 +609,9 @@ function resetForm(){
   $('videoUrl').value='';
   $('photoFile').value='';
   $('videoFile').value='';
+  $('galleryFiles').value='';
+  $('galleryPreview').innerHTML='';
+  $('galleryMsg').textContent='';
   $('formTitle').textContent='Write a News Story';
   $('formMsg').textContent='';
 }
@@ -658,6 +673,7 @@ async function saveStory(status){
 
   msg('formMsg',status==='submitted'?'Editor-এর কাছে জমা হয়েছে।':'Draft সংরক্ষিত হয়েছে।',true);
   await loadNews();
+  await loadNewsGallery(id);
 
   if(status==='submitted'){
     setTimeout(()=>document.querySelector('[data-tab="list"]').click(),700);
@@ -726,6 +742,79 @@ window.uploadNewsMedia=async function(kind){
   msg(messageId,'Upload সফল হয়েছে।',true);
 };
 
+async function loadNewsGallery(newsId){
+  const box=$('galleryPreview');
+  if(!newsId){box.innerHTML='';return;}
+  box.innerHTML='<span class="muted">ছবি লোড হচ্ছে...</span>';
+  const {data,error}=await db.from('news_images')
+    .select('id,image_url,caption,display_order')
+    .eq('news_id',newsId)
+    .order('display_order',{ascending:true});
+  if(error){
+    box.innerHTML='<span class="error">Gallery load error: '+esc(error.message)+'</span>';
+    return;
+  }
+  const rows=data||[];
+  box.innerHTML=rows.length?rows.map((item,index)=>`
+    <div class="gallery-item">
+      <img class="gallery-thumb" src="${esc(item.image_url)}" alt="Gallery photo ${index+1}">
+      <button type="button" class="danger" style="padding:5px 8px;font-size:11px" onclick="removeGalleryPhoto('${esc(item.id)}','${esc(newsId)}')">Remove</button>
+    </div>`).join(''):'<span class="muted">এখনও কোনো অতিরিক্ত ছবি যোগ করা হয়নি।</span>';
+}
+window.removeGalleryPhoto=async function(imageId,newsId){
+  if(!confirm('এই Gallery ছবি সরাতে চান?'))return;
+  const {error}=await db.from('news_images').delete().eq('id',imageId);
+  if(error){msg('galleryMsg','Remove Error: '+error.message);return;}
+  msg('galleryMsg','ছবি সরানো হয়েছে।',true);
+  await loadNewsGallery(newsId);
+};
+async function uploadGalleryPhotos(){
+  const files=Array.from($('galleryFiles').files||[]);
+  const newsId=$('newsId').value;
+  if(!newsId){msg('galleryMsg','প্রথমে Save Draft করুন, তারপর ছবি Upload করুন।');return;}
+  if(!files.length){msg('galleryMsg','এক বা একাধিক ছবি নির্বাচন করুন।');return;}
+  if(files.length>20){msg('galleryMsg','একবারে সর্বোচ্চ ২০টি ছবি নির্বাচন করুন।');return;}
+  for(const file of files){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+      msg('galleryMsg','শুধু JPG, PNG অথবা WEBP ছবি গ্রহণ করা হবে।');return;
+    }
+    if(file.size>10*1024*1024){msg('galleryMsg','প্রতিটি ছবির সাইজ সর্বোচ্চ ১০ MB হতে পারবে।');return;}
+  }
+  const button=$('uploadGalleryButton');
+  button.disabled=true;
+  let uploaded=0;
+  try{
+    for(const file of files){
+      msg('galleryMsg',`ছবি Upload হচ্ছে... (${uploaded+1}/${files.length})`,true);
+      const ext=file.name.split('.').pop().toLowerCase();
+      const path=`${currentUser.id}/${newsId}/gallery-${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const {error:storageError}=await db.storage.from('news-media')
+        .upload(path,file,{contentType:file.type,upsert:false});
+      if(storageError)throw storageError;
+      const imageUrl=db.storage.from('news-media').getPublicUrl(path).data.publicUrl;
+      const {error:rowError}=await db.from('news_images').insert({
+        news_id:newsId,image_url:imageUrl,storage_path:path,
+        caption:file.name,display_order:Date.now()+uploaded
+      });
+      if(rowError)throw rowError;
+      uploaded++;
+    }
+    $('galleryFiles').value='';
+    msg('galleryMsg',uploaded+'টি ছবি Gallery-তে যোগ হয়েছে।',true);
+    await loadNewsGallery(newsId);
+  }catch(error){
+    msg('galleryMsg','Upload Error: '+(error.message||String(error)));
+    await loadNewsGallery(newsId);
+  }finally{
+    button.disabled=false;
+  }
+}
+$('uploadGalleryButton').addEventListener('click',uploadGalleryPhotos);
+$('galleryFiles').addEventListener('change',()=>{
+  const files=Array.from($('galleryFiles').files||[]);
+  $('galleryMsg').textContent=files.length?files.length+'টি ছবি নির্বাচিত হয়েছে।':'';
+});
+
 $('newsForm').onsubmit=async e=>{
   e.preventDefault();
   await saveStory('draft');
@@ -753,6 +842,7 @@ window.editStory=async id=>{
   $('videoFile').value='';
   $('breaking').checked=data.is_breaking;
   $('formTitle').textContent='Edit News Story';
+  await loadNewsGallery(data.id);
 
   document.querySelector('[data-tab="compose"]').click();
 };
