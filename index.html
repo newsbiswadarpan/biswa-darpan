@@ -68,11 +68,17 @@
       white-space: nowrap;
     }
     #ticker {
-      padding: 10px 14px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  padding: 10px 14px;
+  white-space: nowrap;
+  width: max-content;
+  flex: 0 0 auto;
+  animation: ticker-scroll 18s linear infinite;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
+}
     main { max-width: 1200px; margin: auto; padding: 12px 16px 40px; }
     .section-head {
       display: flex;
