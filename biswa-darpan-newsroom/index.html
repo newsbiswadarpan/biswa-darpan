@@ -649,6 +649,7 @@ document.querySelectorAll('[data-tab]').forEach(button => {
     const tab = button.dataset.tab;
 
     if (tab === 'users' && currentRole !== 'admin') return;
+    if (tab === 'branding' && currentRole !== 'admin') return;
     if (tab === 'trash' && currentRole !== 'admin') return;
 
     document.querySelectorAll('[data-tab]').forEach(btn => {
@@ -658,6 +659,7 @@ document.querySelectorAll('[data-tab]').forEach(button => {
     $('listTab').classList.toggle('hidden', tab !== 'list');
     $('composeTab').classList.toggle('hidden', tab !== 'compose');
     $('usersTab').classList.toggle('hidden', tab !== 'users');
+    $('brandingTab').classList.toggle('hidden', tab !== 'branding');
     $('trashTab').classList.toggle('hidden', tab !== 'trash');
 
     if (tab === 'trash') loadTrash();
