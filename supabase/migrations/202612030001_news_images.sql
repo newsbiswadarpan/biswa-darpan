@@ -52,3 +52,7 @@ using (
       )
   )
 );
+
+-- Explicit table privileges are required in addition to RLS policies.
+grant select on table public.news_images to anon, authenticated;
+grant insert, delete on table public.news_images to authenticated;
