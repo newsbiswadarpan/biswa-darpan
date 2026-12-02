@@ -186,8 +186,10 @@ function showApp(user,role){
   $('composeTab').classList.add('hidden');
   $('listTab').classList.remove('hidden');
   $('usersTab').classList.add('hidden');
+  $('trashTab').classList.add('hidden');
 
   $('usersTabButton').classList.toggle('hidden', role !== 'admin');
+  $('trashTabButton').classList.toggle('hidden', role !== 'admin');
 
   document.querySelector('[data-tab="list"]').click();
 
@@ -515,7 +517,27 @@ window.deleteStory = async (id) => {
     return;
   }
 
-   alert('খবরটি Trash-এ পাঠানো হয়েছে।');
+  alert('খবরটি Trash-এ পাঠানো হয়েছে।');
+  await loadNews();
+};
+
+window.restoreStory = async (id) => {
+  if (!confirm('আপনি কি এই খবরটি Restore করতে চান?')) {
+    return;
+  }
+
+  const { error } = await db.rpc('restore_deleted_news', {
+    p_news_id: id
+  });
+
+  if (error) {
+    alert('Restore Error: ' + error.message);
+    return;
+  }
+
+  alert('খবরটি সফলভাবে Restore হয়েছে।');
+
+  await loadTrash();
   await loadNews();
 };
 window.setStatus=async(id,status)=>{const patch={status,updated_at:new Date().toISOString()};if(status==='published')patch.published_at=new Date().toISOString();const {error}=await db.from('news').update(patch).eq('id',id);if(error)alert(error.message);else loadNews();};
@@ -603,12 +625,19 @@ $('newPasswordForm').addEventListener('submit', async e => {
 });
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.reload();}});checkSession();
   
-
+$('refreshTrash').addEventListener('click', loadTrash);
 document.querySelectorAll('[data-tab]').forEach(button => {
   button.addEventListener('click', () => {
     const tab = button.dataset.tab;
 
     if (tab === 'users' && currentRole !== 'admin') return;
+
+    document.querySelectorAll('[data-tab]').forEach(button => {
+  button.addEventListener('click', () => {
+    const tab = button.dataset.tab;
+
+    if (tab === 'users' && currentRole !== 'admin') return;
+    if (tab === 'trash' && currentRole !== 'admin') return;
 
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn === button);
@@ -617,13 +646,15 @@ document.querySelectorAll('[data-tab]').forEach(button => {
     $('listTab').classList.toggle('hidden', tab !== 'list');
     $('composeTab').classList.toggle('hidden', tab !== 'compose');
     $('usersTab').classList.toggle('hidden', tab !== 'users');
+    $('trashTab').classList.toggle('hidden', tab !== 'trash');
+
+    if (tab === 'trash') loadTrash();
 
     if (tab === 'compose' && !$('newsId').value) {
       resetForm();
     }
   });
 });
-
 
 </script>
 </body></html>
