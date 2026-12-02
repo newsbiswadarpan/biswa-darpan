@@ -188,6 +188,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
     <section id="listTab" class="panel">
       <div class="row between">
         <h2 class="section-title">News Articles</h2>
+        <button id="newNewsButton" type="button">+ নতুন News লিখুন</button>
         <select id="filter" style="max-width:190px">
           <option value="all">All statuses</option>
           <option>draft</option>
@@ -479,6 +480,11 @@ $('logout').onclick=async()=>{
   await db.auth.signOut();
   location.reload();
 };
+
+$('newNewsButton').addEventListener('click',()=>{
+  resetForm();
+  document.querySelector('[data-tab="compose"]').click();
+});
 
 $('refresh').addEventListener('click',loadAll);
 
