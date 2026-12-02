@@ -45,9 +45,21 @@
 <section id="appPanel" class="hidden">
 <div class="row between"><div><h1 style="margin:0">Newsroom Dashboard</h1><p class="muted" style="margin:5px 0">খবর তৈরি, জমা, পর্যালোচনা ও প্রকাশ করুন</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="grid"><div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div><div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div><div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div><div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div></div>
-<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button> </div>
+<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="trash" id="trashTabButton" class="hidden">Trash</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button> </div>
 <section id="listTab" class="panel"><div class="row between"><h2 style="margin:0">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
-<section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two">
+<section id="trashTab" class="panel hidden">
+  <div class="row between">
+    <h2 style="margin:0">Deleted News — Trash</h2>
+    <button id="refreshTrash" class="secondary">Refresh Trash</button>
+  </div>
+
+  <p class="muted">
+    এখানে Deleted News দেখা যাবে। ৩০ দিনের মধ্যে Admin খবর Restore করতে পারবেন।
+  </p>
+
+  <div id="trashList" style="margin-top:12px"></div>
+</section>
+  <section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two">
   <div>
     <label>Category</label>
     <select id="category"></select>
@@ -186,6 +198,47 @@ async function checkSession(){const {data:{session}}=await db.auth.getSession();
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('loginMsg','');const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){msg('loginMsg',error.message);return;}const p=await db.from('profiles').select('role').eq('id',data.user.id).single();if(p.error){msg('loginMsg',p.error.message);await db.auth.signOut();return;}showApp(data.user,p.data.role);});
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload();};
 async function loadAll(){await loadCategories();await loadNews();}
+  async function loadTrash() {
+  if (currentRole !== 'admin') return;
+
+  $('trashList').textContent = 'Trash loading...';
+
+  const { data, error } = await db
+    .from('news')
+    .select('id,headline_bn,headline_en,status,created_at,deleted_at,deleted_by')
+    .not('deleted_at', 'is', null)
+    .order('deleted_at', { ascending: false });
+
+  if (error) {
+    $('trashList').textContent = 'Trash load error: ' + error.message;
+    return;
+  }
+
+  const rows = data || [];
+
+  if (!rows.length) {
+    $('trashList').innerHTML =
+      '<p class="muted">Trash-এ কোনো খবর নেই।</p>';
+    return;
+  }
+
+  $('trashList').innerHTML = rows.map(n => `
+    <article class="story">
+      <div style="flex:1">
+        <h3>${esc(n.headline_bn)}</h3>
+        <div class="muted">${esc(n.headline_en)}</div>
+        <p class="muted">
+          Deleted: ${new Date(n.deleted_at).toLocaleString()}
+        </p>
+      </div>
+      <div class="actions">
+        <button onclick="restoreStory('${n.id}')">
+          Restore
+        </button>
+      </div>
+    </article>
+  `).join('');
+}
 async function loadCategories(){const {data,error}=await db.from('categories').select('id,name_bn,name_en').order('name_en');if(error){msg('formMsg','Categories: '+error.message);return;}categories=data||[];$('category').innerHTML='<option value="">বিভাগ নির্বাচন করুন</option>'+categories.map(c=>`<option value="${c.id}">${esc(c.name_bn)} / ${esc(c.name_en)}</option>`).join('');}
  async function loadNews(){   let query = db.from('news')     .select('id,headline_bn,headline_en,status,is_breaking,created_at,author_id,category_id');
 
