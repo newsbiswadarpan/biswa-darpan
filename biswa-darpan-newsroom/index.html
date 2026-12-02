@@ -47,7 +47,41 @@
 <div class="grid"><div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div><div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div><div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div><div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div></div>
 <div class="tabs"><button class="active" data-tab="list">News List</button><button data-tab="compose">Write News</button></div>
 <section id="listTab" class="panel"><div class="row between"><h2 style="margin:0">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
-<section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two"><div><label>Category</label><select id="category"></select></div><div><label>Cover image URL (optional)</label><input id="coverImage" type="url" placeholder="https://..."></div></div><label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label><div class="row" style="margin-top:16px"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p></form></section>
+<section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two">
+  <div>
+    <label>Category</label>
+    <select id="category"></select>
+  </div>
+  <div>
+    <label>Cover Image URL (optional)</label>
+    <input id="coverImage" type="url" placeholder="https://...">
+  </div>
+</div>
+
+<div class="two">
+  <div>
+    <label>Photo Upload (JPG, PNG, WEBP · Max 10 MB)</label>
+    <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
+    <button type="button" class="secondary" onclick="uploadNewsMedia('photo')">
+      Upload Photo
+    </button>
+    <p id="photoMsg" class="muted"></p>
+  </div>
+
+  <div>
+    <label>Video Upload (MP4, WEBM, MOV · Max 100 MB)</label>
+    <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+    <button type="button" class="secondary" onclick="uploadNewsMedia('video')">
+      Upload Video
+    </button>
+    <p id="videoMsg" class="muted"></p>
+  </div>
+</div>
+
+<div>
+  <label>Video URL (optional)</label>
+  <input id="videoUrl" type="url" placeholder="https://...">
+</div><label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label><div class="row" style="margin-top:16px"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p></form></section>
 <div class="notice">প্রকাশিত খবর অ্যাপে দেখানোর জন্য প্রস্তুত হবে। Facebook Page Publishing ও Push Notification চালু করতে পরবর্তী ধাপে আলাদা নিরাপদ server-side integration প্রয়োজন।</div>
 </section>
 </main>
