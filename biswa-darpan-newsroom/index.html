@@ -92,7 +92,12 @@ textarea{min-height:125px;resize:vertical}
 .user-card{border:1px solid var(--line);border-radius:15px;padding:17px;margin:0;background:#fff;box-shadow:0 4px 14px #102b4608;transition:box-shadow .18s,border-color .18s}
 .user-card:hover{border-color:#b7cde2;box-shadow:0 8px 22px #102b4610}
 .user-card-top{display:flex;align-items:flex-start;gap:12px}
-.user-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:13px;background:#eaf1f8;color:#17324d;display:grid;place-items:center;font-weight:850;font-size:17px}
+.user-avatar{width:54px;height:54px;flex:0 0 54px;border-radius:15px;background:#eaf1f8;color:#17324d;display:grid;place-items:center;font-weight:850;font-size:17px;object-fit:cover}
+.user-profile-details{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:12px;padding-top:11px;border-top:1px solid #edf1f5}
+.user-profile-details span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.user-profile-details .wide{grid-column:1/-1}
+.profile-photo-preview{width:86px;height:86px;border-radius:18px;object-fit:cover;border:1px solid var(--line);background:#eef3f8}
+@media(max-width:450px){.user-profile-details{grid-template-columns:1fr}.user-profile-details .wide{grid-column:auto}}
 .user-card-main{min-width:0;flex:1}.user-card h3{margin:0 0 5px;color:#18334d;font-size:16px;overflow-wrap:anywhere}
 .user-email{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .user-role{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;background:#e8eef5;color:#17324d;font-size:10px;font-weight:850;letter-spacing:.45px}
@@ -346,6 +351,12 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
             <option value="editor">Editor</option>
             <option value="reporter">Reporter</option>
           </select>
+          <div class="two">
+            <div><label>Mobile Number</label><input id="editUserMobile" type="tel" inputmode="tel" placeholder="+91 98765 43210"></div>
+            <div><label>Address</label><input id="editUserAddress" placeholder="City, District, State"></div>
+          </div>
+          <label>Profile Photo</label>
+          <div class="row" style="align-items:center"><img id="editUserPhotoPreview" class="profile-photo-preview" alt="Profile photo preview"><input id="editUserPhoto" type="file" accept="image/png,image/jpeg,image/webp"></div>
           <label>New Password (খালি রাখলে Password পরিবর্তন হবে না)</label>
           <input id="editUserPassword" type="password" minlength="8" placeholder="Minimum 8 characters">
           <div class="row" style="margin-top:15px">
@@ -952,6 +963,15 @@ async function loadUsers(){
     if(!data||!data.success)throw new Error(data?.error||'Could not load users.');
 
     cachedUsers=data.users||[];
+    const ids=cachedUsers.map(user=>user.id).filter(Boolean);
+    if(ids.length){
+      const {data:profiles,error:profileError}=await db.from('profiles')
+        .select('id,mobile_number,address,avatar_url')
+        .in('id',ids);
+      if(profileError)throw profileError;
+      const byId=new Map((profiles||[]).map(profile=>[profile.id,profile]));
+      cachedUsers=cachedUsers.map(user=>({...user,...(byId.get(user.id)||{})}));
+    }
     renderUsers();
   }catch(error){
     $('usersList').innerHTML=
@@ -980,8 +1000,13 @@ function renderUsers(){
     const role=(user.role||'reporter').toLowerCase();
     const name=user.full_name||'Unnamed User';
     const initial=esc(name.trim().charAt(0).toUpperCase()||'U');
+    const avatar=user.avatar_url?'<img class="user-avatar" src="'+esc(user.avatar_url)+'" alt="Profile photo">':'<div class="user-avatar">'+initial+'</div>';
     return `<article class="user-card">
-      <div class="user-card-top"><div class="user-avatar">${initial}</div><div class="user-card-main"><h3>${esc(name)}</h3><div class="user-email">${esc(user.email||'Email unavailable')}</div></div><span class="user-role ${esc(role)}">${esc(role.toUpperCase())}</span></div>
+      <div class="user-card-top">${avatar}<div class="user-card-main"><h3>${esc(name)}</h3><div class="user-email">${esc(user.email||'Email unavailable')}</div></div><span class="user-role ${esc(role)}">${esc(role.toUpperCase())}</span></div>
+      <div class="user-profile-details">
+        <span><strong>Mobile:</strong> ${esc(user.mobile_number||'Not added')}</span>
+        <span class="wide"><strong>Address:</strong> ${esc(user.address||'Not added')}</span>
+      </div>
       <div class="user-card-bottom"><div class="user-created">${isSelf?'আপনার বর্তমান Account':('Joined: '+(user.created_at?new Date(user.created_at).toLocaleDateString():'—'))}</div><div class="user-actions"><button class="secondary" onclick="openUserEdit('${esc(user.id)}')">✎ Edit</button>${isSelf?'':`<button class="danger" onclick="deleteUser('${esc(user.id)}')">Delete</button>`}</div></div>
     </article>`;
   }).join('');
@@ -1002,6 +1027,10 @@ window.openUserEdit=function(id){
   $('editUserName').value=user.full_name||'';
   $('editUserEmail').value=user.email||'';
   $('editUserRole').value=user.role||'reporter';
+  $('editUserMobile').value=user.mobile_number||'';
+  $('editUserAddress').value=user.address||'';
+  $('editUserPhoto').value='';
+  $('editUserPhotoPreview').src=user.avatar_url||'';
   $('editUserPassword').value='';
   $('editUserMsg').textContent='';
   $('editUserPanel').classList.remove('hidden');
@@ -1052,7 +1081,25 @@ $('editUserForm').addEventListener('submit',async e=>{
     if(error)throw error;
     if(!data||!data.success)throw new Error(data?.error||'User update failed.');
 
-    msg('editUserMsg','User updated successfully!',true);
+    let avatarUrl=cachedUsers.find(item=>item.id===id)?.avatar_url||null;
+    const photo=$('editUserPhoto').files[0];
+    if(photo){
+      if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw new Error('শুধু JPG, PNG বা WEBP ছবি গ্রহণযোগ্য।');
+      if(photo.size>5*1024*1024)throw new Error('Profile photo সর্বোচ্চ 5 MB হতে পারবে।');
+      const ext=photo.type==='image/png'?'png':photo.type==='image/webp'?'webp':'jpg';
+      const path=id+'/avatar-'+Date.now()+'.'+ext;
+      const {error:uploadError}=await db.storage.from('profile-photos').upload(path,photo,{contentType:photo.type,upsert:true});
+      if(uploadError)throw uploadError;
+      avatarUrl=db.storage.from('profile-photos').getPublicUrl(path).data.publicUrl;
+    }
+    const {error:profileError}=await db.from('profiles').update({
+      mobile_number:$('editUserMobile').value.trim()||null,
+      address:$('editUserAddress').value.trim()||null,
+      avatar_url:avatarUrl
+    }).eq('id',id);
+    if(profileError)throw profileError;
+
+    msg('editUserMsg','User profile updated successfully!',true);
     $('editUserPassword').value='';
 
     await loadUsers();
@@ -1107,6 +1154,10 @@ window.deleteUser=async function(id){
   }
 };
 
+$('editUserPhoto').addEventListener('change',()=>{
+  const file=$('editUserPhoto').files[0];
+  if(file)$('editUserPhotoPreview').src=URL.createObjectURL(file);
+});
 $('refreshUsers').addEventListener('click',loadUsers);
 
 /* BRANDING */
