@@ -69,7 +69,7 @@
   </div>
 
   <div>
-    <label>Video Upload (MP4, WEBM, MOV · Max 100 MB)</label>
+    <label>Video Upload (MP4, WEBM, MOV · Max 50 MB)</label>
     <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
     <button type="button" class="secondary" onclick="uploadNewsMedia('video')">
       Upload Video
@@ -300,7 +300,7 @@ window.uploadNewsMedia = async function(kind) {
   if (file.size > maxSize) {
     msg(messageId, isPhoto
       ? 'ছবির সর্বোচ্চ সাইজ 10 MB।'
-      : 'ভিডিওর সর্বোচ্চ সাইজ 100 MB।');
+      : 'ভিডিওর সর্বোচ্চ সাইজ 50 MB।');
     return;
   }
 
