@@ -198,7 +198,25 @@
   const SUPABASE_URL = "https://orjhlmoodlerlujwtqvz.supabase.co";
   const SUPABASE_KEY = "sb_publishable_n6VgkxI00FwQ4ph7Xe56OQ_NwVSUw6Y";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+async function loadSiteBranding() {
+  const { data, error } = await db
+    .from('website_settings')
+    .select('logo_url,banner_url')
+    .eq('id', 'main')
+    .maybeSingle();
 
+  if (error || !data) return;
+
+  if (data.logo_url) {
+    $('siteLogo').src = data.logo_url;
+    $('siteLogo').hidden = false;
+  }
+
+  if (data.banner_url) {
+    $('siteBanner').src = data.banner_url;
+    $('siteBannerContainer').hidden = false;
+  }
+}
   let language = "bn";
   let allNews = [];
   let categories = [];
@@ -413,9 +431,10 @@
   $("year").textContent = new Date().getFullYear();
 
   async function init() {
-    await loadCategories();
-    await loadNews();
-  }
+  await loadSiteBranding();
+  await loadCategories();
+  await loadNews();
+}
   init();
 </script>
 </body>
