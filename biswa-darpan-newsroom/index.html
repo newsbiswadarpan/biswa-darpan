@@ -626,13 +626,8 @@ $('newPasswordForm').addEventListener('submit', async e => {
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.reload();}});checkSession();
   
 $('refreshTrash').addEventListener('click', loadTrash);
+
 document.querySelectorAll('[data-tab]').forEach(button => {
-  button.addEventListener('click', () => {
-    const tab = button.dataset.tab;
-
-    if (tab === 'users' && currentRole !== 'admin') return;
-
-    document.querySelectorAll('[data-tab]').forEach(button => {
   button.addEventListener('click', () => {
     const tab = button.dataset.tab;
 
@@ -655,6 +650,5 @@ document.querySelectorAll('[data-tab]').forEach(button => {
     }
   });
 });
-
 </script>
 </body></html>
