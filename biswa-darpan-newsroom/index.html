@@ -182,11 +182,179 @@ function renderNews(rows) {
     `;
   }).join('');
 };
-function resetForm(){$('newsForm').reset();$('newsId').value='';$('formTitle').textContent='Write a News Story';$('formMsg').textContent='';}
+function resetForm(){$('newsForm').reset();$('newsId').value='';$('videoUrl').value = '';
+$('photoFile').value = '';
+$('videoFile').value = '';$('formTitle').textContent='Write a News Story';$('formMsg').textContent='';}
 $('cancelEdit').onclick=()=>{resetForm();document.querySelector('[data-tab="list"]').click();};
-async function saveStory(status){const id=$('newsId').value;const payload={headline_bn:$('headlineBn').value.trim(),headline_en:$('headlineEn').value.trim(),body_bn:$('bodyBn').value.trim(),body_en:$('bodyEn').value.trim(),category_id:$('category').value||null,cover_image:$('coverImage').value.trim()||null,is_breaking:$('breaking').checked,status,updated_at:new Date().toISOString()};if(!payload.headline_bn||!payload.headline_en||!payload.body_bn||!payload.body_en){msg('formMsg','বাংলা ও ইংরেজি শিরোনাম এবং সংবাদ লিখুন।');return;}let result;if(id){result=await db.from('news').update(payload).eq('id',id);}else{const insertPayload={...payload,author_id:currentUser.id,status:'draft'};result=await db.from('news').insert(insertPayload).select('id').single();if(!result.error && status==='submitted'){result=await db.from('news').update({status:'submitted',updated_at:new Date().toISOString()}).eq('id',result.data.id);}}if(result.error){msg('formMsg',result.error.message);return;}msg('formMsg',status==='submitted'?'Editor-এর কাছে জমা হয়েছে।':'Draft সংরক্ষিত হয়েছে।',true);await loadNews();setTimeout(()=>document.querySelector('[data-tab="list"]').click(),700);}
+
+async function saveStory(status) {
+  let id = $('newsId').value;
+
+  const payload = {
+    headline_bn: $('headlineBn').value.trim(),
+    headline_en: $('headlineEn').value.trim(),
+    body_bn: $('bodyBn').value.trim(),
+    body_en: $('bodyEn').value.trim(),
+    category_id: $('category').value || null,
+    cover_image: $('coverImage').value.trim() || null,
+    video_url: $('videoUrl').value.trim() || null,
+    is_breaking: $('breaking').checked,
+    status,
+    updated_at: new Date().toISOString()
+  };
+
+  if (!payload.headline_bn || !payload.headline_en ||
+      !payload.body_bn || !payload.body_en) {
+    msg('formMsg', 'বাংলা ও ইংরেজি শিরোনাম এবং সংবাদ লিখুন।');
+    return;
+  }
+
+  let result;
+
+  if (id) {
+    result = await db.from('news')
+      .update(payload)
+      .eq('id', id);
+  } else {
+    const insertPayload = {
+      ...payload,
+      author_id: currentUser.id,
+      status: 'draft'
+    };
+
+    result = await db.from('news')
+      .insert(insertPayload)
+      .select('id')
+      .single();
+
+    if (!result.error) {
+      id = result.data.id;
+      $('newsId').value = id;
+
+      if (status === 'submitted') {
+        result = await db.from('news')
+          .update({
+            status: 'submitted',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', id);
+      }
+    }
+  }
+
+  if (result.error) {
+    msg('formMsg', result.error.message);
+    return;
+  }
+
+  msg(
+    'formMsg',
+    status === 'submitted'
+      ? 'Editor-এর কাছে জমা হয়েছে।'
+      : 'Draft সংরক্ষিত হয়েছে।',
+    true
+  );
+
+  await loadNews();
+
+  if (status === 'submitted') {
+    setTimeout(() => {
+      document.querySelector('[data-tab="list"]').click();
+    }, 700);
+  }
+}
+
+window.uploadNewsMedia = async function(kind) {
+  const isPhoto = kind === 'photo';
+  const file = isPhoto
+    ? $('photoFile').files[0]
+    : $('videoFile').files[0];
+
+  const messageId = isPhoto ? 'photoMsg' : 'videoMsg';
+
+  if (!file) {
+    msg(messageId, 'আগে একটি ফাইল নির্বাচন করুন।');
+    return;
+  }
+
+  const newsId = $('newsId').value;
+
+  if (!newsId) {
+    msg(messageId, 'প্রথমে Save Draft করুন।');
+    return;
+  }
+
+  const allowedTypes = isPhoto
+    ? ['image/jpeg', 'image/png', 'image/webp']
+    : ['video/mp4', 'video/webm', 'video/quicktime'];
+
+  const maxSize = isPhoto
+    ? 10 * 1024 * 1024
+    : 100 * 1024 * 1024;
+
+  if (!allowedTypes.includes(file.type)) {
+    msg(messageId, 'এই ফাইলের Format অনুমোদিত নয়।');
+    return;
+  }
+
+  if (file.size > maxSize) {
+    msg(messageId, isPhoto
+      ? 'ছবির সর্বোচ্চ সাইজ 10 MB।'
+      : 'ভিডিওর সর্বোচ্চ সাইজ 100 MB।');
+    return;
+  }
+
+  msg(messageId, 'Upload হচ্ছে...', true);
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const fileName =
+    `${currentUser.id}/${newsId}/${kind}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
+
+  const { error: uploadError } = await db.storage
+    .from('news-media')
+    .upload(fileName, file, {
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (uploadError) {
+    msg(messageId, 'Upload Error: ' + uploadError.message);
+    return;
+  }
+
+  const { data } = db.storage
+    .from('news-media')
+    .getPublicUrl(fileName);
+
+  const publicUrl = data.publicUrl;
+
+  const updateField = isPhoto
+    ? { cover_image: publicUrl }
+    : { video_url: publicUrl };
+
+  const { error: updateError } = await db
+    .from('news')
+    .update(updateField)
+    .eq('id', newsId);
+
+  if (updateError) {
+    msg(messageId, 'URL Save Error: ' + updateError.message);
+    return;
+  }
+
+  if (isPhoto) {
+    $('coverImage').value = publicUrl;
+  } else {
+    $('videoUrl').value = publicUrl;
+  }
+
+  msg(messageId, 'Upload সফল হয়েছে।', true);
+};
+
 $('newsForm').onsubmit=async e=>{e.preventDefault();await saveStory('draft');};$('submitStory').onclick=()=>saveStory('submitted');
-window.editStory=async id=>{const {data,error}=await db.from('news').select('*').eq('id',id).single();if(error){alert(error.message);return;}$('newsId').value=data.id;$('headlineBn').value=data.headline_bn;$('headlineEn').value=data.headline_en;$('bodyBn').value=data.body_bn;$('bodyEn').value=data.body_en;$('category').value=data.category_id||'';$('coverImage').value=data.cover_image||'';$('breaking').checked=data.is_breaking;$('formTitle').textContent='Edit News Story';document.querySelector('[data-tab="compose"]').click();};
+window.editStory=async id=>{const {data,error}=await db.from('news').select('*').eq('id',id).single();if(error){alert(error.message);return;}$('newsId').value=data.id;$('headlineBn').value=data.headline_bn;$('headlineEn').value=data.headline_en;$('bodyBn').value=data.body_bn;$('bodyEn').value=data.body_en;$('category').value=data.category_id||'';$('coverImage').value=data.cover_image||'';$('videoUrl').value = data.video_url || '';
+$('photoFile').value = '';
+$('videoFile').value = '';$('breaking').checked=data.is_breaking;$('formTitle').textContent='Edit News Story';document.querySelector('[data-tab="compose"]').click();};
 window.quickSubmit=async id=>{const {error}=await db.from('news').update({status:'submitted',updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else loadNews();};
 
 window.deleteStory = async (id) => {
