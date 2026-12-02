@@ -213,6 +213,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
       <h2 id="formTitle">Write a News Story</h2>
       <form id="newsForm">
         <input type="hidden" id="newsId">
+        <input type="hidden" id="existingStatus">
         <div class="two">
           <div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div>
           <div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div>
@@ -552,7 +553,7 @@ function renderNews(rows){
         </div>
       </div>
       <div class="actions">
-        ${n.author_id===currentUser.id&&['reporter','admin'].includes(currentRole)&&['draft','rejected'].includes(n.status)?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
+        ${(['admin','editor'].includes(currentRole)||(currentRole==='reporter'&&n.author_id===currentUser.id&&['draft','rejected'].includes(n.status)))?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
         ${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
         ${currentRole==='admin'&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
@@ -606,6 +607,7 @@ $('refreshTrash').addEventListener('click',loadTrash);
 function resetForm(){
   $('newsForm').reset();
   $('newsId').value='';
+  $('existingStatus').value='';
   $('videoUrl').value='';
   $('photoFile').value='';
   $('videoFile').value='';
@@ -634,7 +636,7 @@ async function saveStory(status){
     cover_image:$('coverImage').value.trim()||null,
     video_url:$('videoUrl').value.trim()||null,
     is_breaking:$('breaking').checked,
-    status,
+    status:id?($('existingStatus').value||status):status,
     updated_at:new Date().toISOString()
   };
 
@@ -830,7 +832,12 @@ window.editStory=async id=>{
     return;
   }
 
+  if(!(['admin','editor'].includes(currentRole)||(currentRole==='reporter'&&data.author_id===currentUser.id&&['draft','rejected'].includes(data.status)))){
+    alert('এই News Edit করার অনুমতি নেই।');
+    return;
+  }
   $('newsId').value=data.id;
+  $('existingStatus').value=data.status;
   $('headlineBn').value=data.headline_bn;
   $('headlineEn').value=data.headline_en;
   $('bodyBn').value=data.body_bn;
