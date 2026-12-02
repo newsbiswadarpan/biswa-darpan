@@ -45,7 +45,8 @@
 <section id="appPanel" class="hidden">
 <div class="row between"><div><h1 style="margin:0">Newsroom Dashboard</h1><p class="muted" style="margin:5px 0">খবর তৈরি, জমা, পর্যালোচনা ও প্রকাশ করুন</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="grid"><div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div><div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div><div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div><div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div></div>
-<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="trash" id="trashTabButton" class="hidden">Trash</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button> </div>
+<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="trash" id="trashTabButton" class="hidden">Trash</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button>
+<button data-tab="branding" id="brandingTabButton" class="hidden">Website Branding</button></div>
 <section id="listTab" class="panel"><div class="row between"><h2 style="margin:0">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
 <section id="trashTab" class="panel hidden">
   <div class="row between">
@@ -94,7 +95,21 @@
   <label>Video URL (optional)</label>
   <input id="videoUrl" type="url" placeholder="https://...">
 </div><label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label><div class="row" style="margin-top:16px"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p></form></section>
+<section id="brandingTab" class="panel hidden">
+  <h2>Website Branding</h2>
 
+  <h3>Website Logo</h3>
+  <img id="logoPreview" src="" alt="Logo Preview" style="max-width:180px;max-height:100px;display:block;margin:10px 0;">
+  <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+
+  <h3>Website Banner</h3>
+  <img id="bannerPreview" src="" alt="Banner Preview" style="max-width:100%;max-height:180px;display:block;margin:10px 0;">
+  <input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp">
+
+  <br><br>
+  <button id="saveBrandingButton">Save Branding</button>
+  <p id="brandingMessage"></p>
+</section>
 <section id="usersTab" class="panel hidden">
   <h2>User Management</h2>
   <p class="muted">নতুন Reporter ও Editor Account তৈরি করুন।</p>
