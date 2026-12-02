@@ -1,759 +1,142 @@
 <!doctype html>
 <html lang="bn">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Biswa Darpan | Newsroom</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:#182230;background:#f4f6fa}*{box-sizing:border-box}body{margin:0}.top{background:#102b46;color:white;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:21px;font-weight:800}.brand small{display:block;font-size:12px;font-weight:500;opacity:.8}.wrap{max-width:1180px;margin:28px auto;padding:0 18px}.panel{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:20px;box-shadow:0 3px 12px #102b460b}.login{max-width:430px;margin:8vh auto}.hidden{display:none!important}.muted{color:#65758b}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white}textarea{min-height:125px;resize:vertical}.field{flex:1;min-width:220px}button{border:0;border-radius:8px;padding:10px 15px;background:#155e9a;color:white;font-weight:700;cursor:pointer}button.secondary{background:#e8eef5;color:#17324d}button.danger{background:#a83232}button:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.stat{padding:16px;border-radius:12px;background:#edf4fa}.stat strong{font-size:25px;display:block}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button.active{background:#102b46}.story{border-top:1px solid #e8edf3;padding:14px 0;display:flex;justify-content:space-between;gap:15px}.story h3{margin:0 0 5px;font-size:16px}.pill{font-size:11px;font-weight:800;padding:4px 8px;border-radius:20px;background:#edf2f7;color:#42546a}.pill.published{background:#e3f6eb;color:#17633a}.pill.submitted{background:#fff2d6;color:#8a5700}.pill.rejected{background:#fde8e8;color:#9b2525}.pill.approved{background:#e7edff;color:#2849a2}.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.notice{padding:12px;border-radius:8px;background:#fff7df;color:#73520b;margin:12px 0;font-size:13px}.error{color:#b42318;font-size:13px;margin-top:10px}.success{color:#167346;font-size:13px;margin-top:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}@media(max-width:750px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.story{display:block}.actions{margin-top:10px}.top{padding:15px}}
+:root{font-family:Inter,system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:#182230;background:#f3f6fb;--navy:#102b46;--blue:#1769aa;--line:#e2e8f0;--muted:#65758b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,textarea,select{font:inherit}button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;transition:.18s}button:hover{filter:brightness(1.06);transform:translateY(-1px)}button.secondary{background:#e8eef5;color:#17324d}button.danger{background:#a83232}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.hidden{display:none!important}.muted{color:var(--muted)}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.top{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 28px;position:sticky;top:0;z-index:20}.brand{font-size:21px;font-weight:850;color:var(--navy);line-height:1.25}.brand small{display:block;font-size:11px;font-weight:650;color:#718096;letter-spacing:.5px}.top-right{display:flex;align-items:center;gap:14px}.user-chip{font-size:13px;color:#516176;background:#f1f5f9;padding:8px 12px;border-radius:30px}.menu-toggle{display:none;background:var(--navy);padding:9px 12px}
+.app-shell{display:flex;min-height:calc(100vh - 76px)}.sidebar{width:250px;flex:0 0 250px;background:var(--navy);padding:24px 16px;color:#fff;display:flex;flex-direction:column;gap:8px}.side-label{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#91a9c0;font-weight:800;padding:4px 12px 10px}.tabs{display:flex;flex-direction:column;gap:7px}.tabs button{width:100%;text-align:left;display:flex;align-items:center;gap:12px;padding:12px 14px;background:transparent;color:#c9d7e5;border-radius:10px;font-weight:650}.tabs button:hover{background:#1a3c5b;transform:none}.tabs button.active{background:#fff;color:var(--navy);box-shadow:0 4px 12px #06192c40}.nav-icon{width:22px;text-align:center;font-size:17px}.sidebar-foot{margin-top:auto;color:#91a9c0;font-size:11px;padding:16px 10px 4px;line-height:1.6}
+.main-content{min-width:0;flex:1;padding:30px clamp(16px,3vw,38px) 45px}.page-heading{margin-bottom:20px}.page-heading h1{font-size:26px;letter-spacing:-.5px;color:#142b42}.page-heading p{margin:6px 0 0;font-size:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:0 5px 18px #102b4608}.login{max-width:430px;margin:8vh auto}.login-wrap{padding:24px}.login h2{margin-top:0}
+label{display:block;font-size:13px;font-weight:750;margin:12px 0 6px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff;color:#182230}input:focus,textarea:focus,select:focus{outline:3px solid #d9ebfb;border-color:#5796ca}textarea{min-height:125px;resize:vertical}.field{flex:1;min-width:220px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.stat{padding:17px 18px;border-radius:13px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 12px #102b4608}.stat span{font-size:12px;font-weight:650}.stat strong{font-size:28px;display:block;color:var(--navy);margin-top:6px}
+.story{border-top:1px solid #e8edf3;padding:16px 0;display:flex;justify-content:space-between;gap:15px}.story h3{margin:0 0 6px;font-size:16px;color:#18334d}.pill{font-size:10px;font-weight:850;padding:5px 9px;border-radius:20px;background:#edf2f7;color:#42546a;letter-spacing:.3px}.pill.published{background:#e3f6eb;color:#17633a}.pill.submitted{background:#fff2d6;color:#8a5700}.pill.rejected{background:#fde8e8;color:#9b2525}.pill.approved{background:#e7edff;color:#2849a2}.actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.notice{padding:13px 15px;border-radius:10px;background:#fff7df;color:#73520b;margin:20px 0;font-size:13px}.error{color:#b42318;font-size:13px;margin-top:10px}.success{color:#167346;font-size:13px;margin-top:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.section-title{margin:0;color:#18334d}.form-actions{margin-top:17px}.preview-img{max-width:180px;max-height:100px;display:block;margin:10px 0;object-fit:contain;border:1px solid var(--line);border-radius:8px;padding:5px}
+.backdrop{display:none}
+@media(max-width:900px){.sidebar{width:220px;flex-basis:220px}.main-content{padding:24px 18px}.grid{gap:10px}}
+@media(max-width:700px){.top{height:66px;padding:0 15px}.menu-toggle{display:inline-flex}.brand{font-size:18px}.user-chip{display:none}.app-shell{min-height:calc(100vh - 66px)}.sidebar{position:fixed;z-index:40;left:0;top:66px;bottom:0;width:270px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:8px 0 30px #06192c25}.sidebar.open{transform:translateX(0)}.backdrop.show{display:block;position:fixed;inset:66px 0 0;background:#081b2d66;z-index:30}.main-content{width:100%;padding:20px 14px 35px}.page-heading h1{font-size:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:24px}.two{grid-template-columns:1fr}.story{display:block}.actions{margin-top:12px}.panel{padding:16px}}
+@media(max-width:380px){.brand{font-size:16px}.grid{grid-template-columns:1fr 1fr}.top{padding:0 10px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">বিশ্বদর্পণ <small>Biswa Darpan · Newsroom</small></div><div class="row"><span id="who" class="muted" style="color:#dbe8f5"></span><button id="logout" class="secondary hidden">Logout</button></div></header>
-<main class="wrap">
-<section id="loginPanel" class="panel login"><h2>Newsroom Login</h2><p class="muted">আপনার Admin, Editor অথবা Reporter অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p><form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><div style="margin-top:16px"><button type="submit">Login</button></div>
-<p style="margin-top:14px">
-  <a href="#" id="forgotLink">Forgot Password?</a>
-</p>
-</form><p id="loginMsg" class="error"></p></section><section id="recoveryPanel" class="panel login hidden">
-  <h2>Reset Password</h2>
-  <p class="muted">আপনার Admin অ্যাকাউন্টের ইমেল দিন।</p>
-  <form id="recoveryForm">
-    <label>Email</label>
-    <input id="recoveryEmail" type="email" required>
-    <div style="margin-top:16px">
-      <button type="submit">Send Reset Link</button>
-      <button type="button" class="secondary" id="backToLogin">Back to Login</button>
+<header class="top">
+  <div class="row">
+    <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+    <div class="brand">বিশ্বদর্পণ <small>Biswa Darpan · Newsroom</small></div>
+  </div>
+  <div class="top-right"><span id="who" class="user-chip"></span><button id="logout" class="secondary hidden">Logout</button></div>
+</header>
+
+<section id="loginPanel" class="panel login login-wrap">
+  <h2>Newsroom Login</h2><p class="muted">আপনার Admin, Editor অথবা Reporter অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
+  <form id="loginForm"><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><div style="margin-top:16px"><button type="submit">Login</button></div><p style="margin-top:14px"><a href="#" id="forgotLink">Forgot Password?</a></p></form><p id="loginMsg" class="error"></p>
+</section>
+<section id="recoveryPanel" class="panel login login-wrap hidden">
+  <h2>Reset Password</h2><p class="muted">আপনার Admin অ্যাকাউন্টের ইমেল দিন।</p>
+  <form id="recoveryForm"><label>Email</label><input id="recoveryEmail" type="email" required><div class="row" style="margin-top:16px"><button type="submit">Send Reset Link</button><button type="button" class="secondary" id="backToLogin">Back to Login</button></div></form><p id="recoveryMsg"></p>
+</section>
+<section id="newPasswordPanel" class="panel login login-wrap hidden">
+  <h2>Set New Password</h2><form id="newPasswordForm"><label>New Password</label><input id="newPassword" type="password" minlength="8" required><label>Confirm New Password</label><input id="confirmPassword" type="password" minlength="8" required><div style="margin-top:16px"><button type="submit">Update Password</button></div></form><p id="newPasswordMsg"></p>
+</section>
+
+<div id="appPanel" class="app-shell hidden">
+  <div id="backdrop" class="backdrop"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="side-label">Workspace</div>
+    <nav class="tabs" id="sidebarNav">
+      <button class="active" data-tab="list"><span class="nav-icon">▤</span>News List</button>
+      <button data-tab="compose"><span class="nav-icon">✎</span>Write News</button>
+      <button data-tab="trash" id="trashTabButton" class="hidden"><span class="nav-icon">▧</span>Trash</button>
+      <button data-tab="users" id="usersTabButton" class="hidden"><span class="nav-icon">♙</span>User Management</button>
+      <button data-tab="branding" id="brandingTabButton" class="hidden"><span class="nav-icon">▣</span>Website Branding</button>
+    </nav>
+    <div class="sidebar-foot">Biswa Darpan<br>Newsroom Management</div>
+  </aside>
+  <main class="main-content">
+    <div class="row between page-heading"><div><h1 style="margin:0">Newsroom Dashboard</h1><p class="muted">খবর তৈরি, জমা, পর্যালোচনা ও প্রকাশ করুন</p></div><button id="refresh" class="secondary">↻ Refresh</button></div>
+    <div class="grid">
+      <div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div>
+      <div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div>
+      <div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div>
+      <div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div>
     </div>
-  </form>
-  <p id="recoveryMsg"></p>
-</section>
-
-<section id="newPasswordPanel" class="panel login hidden">
-  <h2>Set New Password</h2>
-  <form id="newPasswordForm">
-    <label>New Password</label>
-    <input id="newPassword" type="password" minlength="8" required>
-    <label>Confirm New Password</label>
-    <input id="confirmPassword" type="password" minlength="8" required>
-    <div style="margin-top:16px">
-      <button type="submit">Update Password</button>
-    </div>
-  </form>
-  <p id="newPasswordMsg"></p>
-</section>
-<section id="appPanel" class="hidden">
-<div class="row between"><div><h1 style="margin:0">Newsroom Dashboard</h1><p class="muted" style="margin:5px 0">খবর তৈরি, জমা, পর্যালোচনা ও প্রকাশ করুন</p></div><button id="refresh" class="secondary">Refresh</button></div>
-<div class="grid"><div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div><div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div><div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div><div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div></div>
-<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="trash" id="trashTabButton" class="hidden">Trash</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button>
-<button data-tab="branding" id="brandingTabButton" class="hidden">Website Branding</button></div>
-<section id="listTab" class="panel"><div class="row between"><h2 style="margin:0">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
-<section id="trashTab" class="panel hidden">
-  <div class="row between">
-    <h2 style="margin:0">Deleted News — Trash</h2>
-    <button id="refreshTrash" class="secondary">Refresh Trash</button>
-  </div>
-
-  <p class="muted">
-    এখানে Deleted News দেখা যাবে। ৩০ দিনের মধ্যে Admin খবর Restore করতে পারবেন।
-  </p>
-
-  <div id="trashList" style="margin-top:12px"></div>
-</section>
-  <section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two">
-  <div>
-    <label>Category</label>
-    <select id="category"></select>
-  </div>
-  <div>
-    <label>Cover Image URL (optional)</label>
-    <input id="coverImage" type="url" placeholder="https://...">
-  </div>
+    <section id="listTab" class="panel"><div class="row between"><h2 class="section-title">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
+    <section id="trashTab" class="panel hidden"><div class="row between"><h2 class="section-title">Deleted News — Trash</h2><button id="refreshTrash" class="secondary">Refresh Trash</button></div><p class="muted">এখানে Deleted News দেখা যাবে। ৩০ দিনের মধ্যে Admin খবর Restore করতে পারবেন।</p><div id="trashList" style="margin-top:12px"></div></section>
+    <section id="composeTab" class="panel hidden">
+      <h2 id="formTitle">Write a News Story</h2>
+      <form id="newsForm"><input type="hidden" id="newsId">
+        <div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div>
+        <div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div>
+        <div class="two"><div><label>Category</label><select id="category"></select></div><div><label>Cover Image URL (optional)</label><input id="coverImage" type="url" placeholder="https://..."></div></div>
+        <div class="two"><div><label>Photo Upload (JPG, PNG, WEBP · Max 10 MB)</label><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><button type="button" class="secondary" onclick="uploadNewsMedia('photo')">Upload Photo</button><p id="photoMsg" class="muted"></p></div>
+        <div><label>Video Upload (MP4, WEBM, MOV · Max 50 MB)</label><input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime"><button type="button" class="secondary" onclick="uploadNewsMedia('video')">Upload Video</button><p id="videoMsg" class="muted"></p></div></div>
+        <label>Video URL (optional)</label><input id="videoUrl" type="url" placeholder="https://...">
+        <label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label>
+        <div class="row form-actions"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p>
+      </form>
+    </section>
+    <section id="brandingTab" class="panel hidden"><h2>Website Branding</h2><h3>Website Logo</h3><img id="logoPreview" class="preview-img" src="" alt="Logo Preview"><input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp"><h3>Website Banner</h3><img id="bannerPreview" class="preview-img" src="" alt="Banner Preview"><input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp"><br><br><button id="saveBrandingButton">Save Branding</button><p id="brandingMessage"></p></section>
+    <section id="usersTab" class="panel hidden"><h2>User Management</h2><p class="muted">নতুন Reporter ও Editor Account তৈরি করুন।</p><form id="createUserForm"><label>Full Name</label><input id="newUserName" type="text" required><label>Email Address</label><input id="newUserEmail" type="email" required><label>Password (Minimum 8 characters)</label><input id="newUserPassword" type="password" minlength="8" required><label>User Role</label><select id="newUserRole" required><option value="reporter">Reporter</option><option value="editor">Editor</option></select><button type="submit">Create User</button><p id="createUserMsg" class="muted"></p></form></section>
+    <div class="notice">প্রকাশিত খবর অ্যাপে দেখানোর জন্য প্রস্তুত হবে। Facebook Page Publishing ও Push Notification চালু করতে পরবর্তী ধাপে আলাদা নিরাপদ server-side integration প্রয়োজন।</div>
+  </main>
 </div>
 
-<div class="two">
-  <div>
-    <label>Photo Upload (JPG, PNG, WEBP · Max 10 MB)</label>
-    <input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp">
-    <button type="button" class="secondary" onclick="uploadNewsMedia('photo')">
-      Upload Photo
-    </button>
-    <p id="photoMsg" class="muted"></p>
-  </div>
-
-  <div>
-    <label>Video Upload (MP4, WEBM, MOV · Max 50 MB)</label>
-    <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
-    <button type="button" class="secondary" onclick="uploadNewsMedia('video')">
-      Upload Video
-    </button>
-    <p id="videoMsg" class="muted"></p>
-  </div>
-</div>
-
-<div>
-  <label>Video URL (optional)</label>
-  <input id="videoUrl" type="url" placeholder="https://...">
-</div><label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label><div class="row" style="margin-top:16px"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p></form></section>
-<section id="brandingTab" class="panel hidden">
-  <h2>Website Branding</h2>
-
-  <h3>Website Logo</h3>
-  <img id="logoPreview" src="" alt="Logo Preview" style="max-width:180px;max-height:100px;display:block;margin:10px 0;">
-  <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
-
-  <h3>Website Banner</h3>
-  <img id="bannerPreview" src="" alt="Banner Preview" style="max-width:100%;max-height:180px;display:block;margin:10px 0;">
-  <input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp">
-
-  <br><br>
-  <button id="saveBrandingButton">Save Branding</button>
-  <p id="brandingMessage"></p>
-</section>
-<section id="usersTab" class="panel hidden">
-  <h2>User Management</h2>
-  <p class="muted">নতুন Reporter ও Editor Account তৈরি করুন।</p>
-
-  <form id="createUserForm">
-    <label>Full Name</label>
-    <input id="newUserName" type="text" required>
-
-    <label>Email Address</label>
-    <input id="newUserEmail" type="email" required>
-
-    <label>Password (Minimum 8 characters)</label>
-    <input id="newUserPassword" type="password" minlength="8" required>
-
-    <label>User Role</label>
-    <select id="newUserRole" required>
-      <option value="reporter">Reporter</option>
-      <option value="editor">Editor</option>
-    </select>
-
-    <button type="submit">Create User</button>
-    <p id="createUserMsg" class="muted"></p>
-  </form>
-</section>
-
-
-  <div class="notice">প্রকাশিত খবর অ্যাপে দেখানোর জন্য প্রস্তুত হবে। Facebook Page Publishing ও Push Notification চালু করতে পরবর্তী ধাপে আলাদা নিরাপদ server-side integration প্রয়োজন।</div>
-</section>
-</main>
 <script>
-// Supabase project configuration. The publishable key is intended for client apps;
-// never place a secret/service_role key in this file.
-const SUPABASE_URL = 'https://orjhlmoodlerlujwtqvz.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_n6VgkxI00FwQ4ph7Xe56OQ_NwVSUw6Y';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-let currentUser=null, currentRole=null, categories=[];
+const SUPABASE_URL='https://orjhlmoodlerlujwtqvz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_n6VgkxI00FwQ4ph7Xe56OQ_NwVSUw6Y';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null,currentRole=null,categories=[],cachedNews=[];
 const $=id=>document.getElementById(id);
-const msg=(id,text,ok=false)=>{ $(id).textContent=text; $(id).className=ok?'success':'error'; };
-  
-$('createUserForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+const msg=(id,text,ok=false)=>{$(id).textContent=text;$(id).className=ok?'success':'error';};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function closeMobileMenu(){ $('sidebar').classList.remove('open');$('backdrop').classList.remove('show');$('menuToggle').setAttribute('aria-expanded','false');}
+$('menuToggle').addEventListener('click',()=>{const open=!$('sidebar').classList.contains('open');$('sidebar').classList.toggle('open',open);$('backdrop').classList.toggle('show',open);$('menuToggle').setAttribute('aria-expanded',String(open));});
+$('backdrop').addEventListener('click',closeMobileMenu);
 
-  if (currentRole !== 'admin') {
-    msg('createUserMsg', 'Only Admin can create users.');
-    return;
-  }
+$('createUserForm').addEventListener('submit',async e=>{e.preventDefault();if(currentRole!=='admin'){msg('createUserMsg','Only Admin can create users.');return;}const button=e.submitter;if(button)button.disabled=true;msg('createUserMsg','Creating user...',true);try{const {data,error}=await db.functions.invoke('admin-create-user',{body:{full_name:$('newUserName').value.trim(),email:$('newUserEmail').value.trim(),password:$('newUserPassword').value,role:$('newUserRole').value}});if(error)throw error;if(!data||!data.success)throw new Error(data?.error||'User creation failed.');msg('createUserMsg','User created successfully!',true);$('createUserForm').reset();}catch(error){msg('createUserMsg',error.message||'Something went wrong.');}finally{if(button)button.disabled=false;}});
 
-  const button = e.submitter;
-  if (button) button.disabled = true;
-
-  msg('createUserMsg', 'Creating user...');
-
-  try {
-    const { data, error } = await db.functions.invoke('admin-create-user', {
-      body: {
-        full_name: $('newUserName').value.trim(),
-        email: $('newUserEmail').value.trim(),
-        password: $('newUserPassword').value,
-        role: $('newUserRole').value
-      }
-    });
-
-    if (error) throw error;
-    if (!data || !data.success) {
-      throw new Error(data?.error || 'User creation failed.');
-    }
-
-    msg('createUserMsg', 'User created successfully!', true);
-    $('createUserForm').reset();
-
-  } catch (error) {
-    msg('createUserMsg', error.message || 'Something went wrong.');
-  } finally {
-    if (button) button.disabled = false;
-  }
-});
-
-
-function showApp(user,role){
-  currentUser=user;
-  currentRole=role;
-
-  $('loginPanel').classList.add('hidden');
-  $('appPanel').classList.remove('hidden');
-  $('logout').classList.remove('hidden');
-
-  $('who').textContent=(user.email||'')+' · '+role.toUpperCase();
-
-  $('composeTab').classList.add('hidden');
-  $('listTab').classList.remove('hidden');
-  $('usersTab').classList.add('hidden');
-  $('brandingTab').classList.add('hidden');
-  $('trashTab').classList.add('hidden');
-
-  $('usersTabButton').classList.toggle('hidden', role !== 'admin');
-  $('brandingTabButton').classList.toggle('hidden', role !== 'admin');
-  $('trashTabButton').classList.toggle('hidden', role !== 'admin');
-
-  document.querySelector('[data-tab="list"]').click();
-
-  loadAll();
-}
-
+function showApp(user,role){currentUser=user;currentRole=role;$('loginPanel').classList.add('hidden');$('recoveryPanel').classList.add('hidden');$('newPasswordPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logout').classList.remove('hidden');$('who').textContent=(user.email||'')+' · '+role.toUpperCase();$('usersTabButton').classList.toggle('hidden',role!=='admin');$('brandingTabButton').classList.toggle('hidden',role!=='admin');$('trashTabButton').classList.toggle('hidden',role!=='admin');document.querySelector('[data-tab="list"]').click();loadAll();}
 async function checkSession(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data,error}=await db.from('profiles').select('role,full_name').eq('id',session.user.id).single();if(error){$('loginMsg').textContent='Profile পাওয়া যায়নি: '+error.message;return;}showApp(session.user,data.role);}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('loginMsg','');const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){msg('loginMsg',error.message);return;}const p=await db.from('profiles').select('role').eq('id',data.user.id).single();if(p.error){msg('loginMsg',p.error.message);await db.auth.signOut();return;}showApp(data.user,p.data.role);});
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload();};
+$('refresh').addEventListener('click',loadAll);
 async function loadAll(){await loadCategories();await loadNews();}
-  async function loadTrash() {
-  if (currentRole !== 'admin') return;
-
-  $('trashList').textContent = 'Trash loading...';
-
-  const { data, error } = await db
-    .from('news')
-    .select('id,headline_bn,headline_en,status,created_at,deleted_at,deleted_by')
-    .not('deleted_at', 'is', null)
-    .order('deleted_at', { ascending: false });
-
-  if (error) {
-    $('trashList').textContent = 'Trash load error: ' + error.message;
-    return;
-  }
-
-  const rows = data || [];
-
-  if (!rows.length) {
-    $('trashList').innerHTML =
-      '<p class="muted">Trash-এ কোনো খবর নেই।</p>';
-    return;
-  }
-
-  $('trashList').innerHTML = rows.map(n => `
-    <article class="story">
-      <div style="flex:1">
-        <h3>${esc(n.headline_bn)}</h3>
-        <div class="muted">${esc(n.headline_en)}</div>
-        <p class="muted">
-          Deleted: ${new Date(n.deleted_at).toLocaleString()}
-        </p>
-      </div>
-      <div class="actions">
-        <button onclick="restoreStory('${n.id}')">
-          Restore
-        </button>
-      </div>
-    </article>
-  `).join('');
-}
-async function loadCategories(){const {data,error}=await db.from('categories').select('id,name_bn,name_en').order('name_en');if(error){msg('formMsg','Categories: '+error.message);return;}categories=data||[];$('category').innerHTML='<option value="">বিভাগ নির্বাচন করুন</option>'+categories.map(c=>`<option value="${c.id}">${esc(c.name_bn)} / ${esc(c.name_en)}</option>`).join('');}
- async function loadNews(){   let query = db.from('news')     .select('id,headline_bn,headline_en,status,is_breaking,created_at,author_id,category_id');
-
-query = query.is('deleted_at', null);
-
-if(currentRole === 'reporter'){     query = query.eq('author_id', currentUser.id);   }    const {data,error} = await query     .order('created_at',{ascending:false})     .limit(100);    if(error){     $('newsList').textContent='News load error: '+error.message;     return;   }    const rows=data||[];    $('countAll').textContent=rows.length;   $('countDraft').textContent=rows.filter(x=>x.status==='draft').length;   $('countSubmitted').textContent=rows.filter(x=>x.status==='submitted').length;   $('countPublished').textContent=rows.filter(x=>x.status==='published').length;    renderNews(rows); }
-
-function renderNews(rows) {
-  const f = $('filter').value;
-  const filtered = f === 'all'
-    ? rows
-    : rows.filter(x => x.status === f);
-
-  if (!filtered.length) {
-    $('newsList').innerHTML =
-      '<p class="muted">এই তালিকায় কোনো খবর নেই।</p>';
-    return;
-  }
-
-  $('newsList').innerHTML = filtered.map(n => {
-    const canDelete =
-      currentRole === 'admin' ||
-      (currentRole === 'editor' && n.status !== 'published') ||
-      (currentRole === 'reporter' &&
-       n.author_id === currentUser.id &&
-       n.status !== 'published');
-
-    return `
-      <article class="story">
-        <div style="flex:1">
-          <h3>${esc(n.headline_bn)}</h3>
-          <div class="muted">
-            ${esc(n.headline_en)} ·
-            ${new Date(n.created_at).toLocaleString()}
-          </div>
-          <div class="row" style="margin-top:8px">
-            <span class="pill ${n.status}">
-              ${n.status.toUpperCase()}
-            </span>
-            ${n.is_breaking ? '<span class="pill">BREAKING</span>' : ''}
-          </div>
-        </div>
-
-        <div class="actions">
-          ${
-            n.author_id === currentUser.id &&
-            ['reporter', 'admin'].includes(currentRole) &&
-            ['draft', 'rejected'].includes(n.status)
-            ? `<button class="secondary"
-                onclick="editStory('${n.id}')">Edit</button>`
-            : ''
-          }
-
-          ${
-            currentRole === 'reporter' &&
-            n.author_id === currentUser.id &&
-            n.status === 'draft'
-            ? `<button onclick="quickSubmit('${n.id}')">Submit</button>`
-            : ''
-          }
-
-          ${
-            ['admin', 'editor'].includes(currentRole) &&
-            n.status === 'submitted'
-            ? `<button onclick="setStatus('${n.id}','approved')">Approve</button>
-               <button class="danger"
-                onclick="setStatus('${n.id}','rejected')">Reject</button>`
-            : ''
-          }
-
-          ${
-            currentRole === 'admin' && n.status === 'approved'
-            ? `<button onclick="setStatus('${n.id}','published')">Publish</button>`
-            : ''
-          }
-
-          ${
-            canDelete
-            ? `<button class="danger"
-                onclick="deleteStory('${n.id}')">Delete</button>`
-            : ''
-          }
-        </div>
-      </article>
-    `;
-  }).join('');
-};
-function resetForm(){$('newsForm').reset();$('newsId').value='';$('videoUrl').value = '';
-$('photoFile').value = '';
-$('videoFile').value = '';$('formTitle').textContent='Write a News Story';$('formMsg').textContent='';}
+async function loadCategories(){const {data,error}=await db.from('categories').select('id,name_bn,name_en').order('name_en');if(error){msg('formMsg','Categories: '+error.message);return;}categories=data||[];$('category').innerHTML='<option value="">বিভাগ নির্বাচন করুন</option>'+categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name_bn)} / ${esc(c.name_en)}</option>`).join('');}
+async function loadNews(){let query=db.from('news').select('id,headline_bn,headline_en,status,is_breaking,created_at,author_id,category_id').is('deleted_at',null);if(currentRole==='reporter')query=query.eq('author_id',currentUser.id);const {data,error}=await query.order('created_at',{ascending:false}).limit(100);if(error){$('newsList').textContent='News load error: '+error.message;return;}cachedNews=data||[];$('countAll').textContent=cachedNews.length;$('countDraft').textContent=cachedNews.filter(x=>x.status==='draft').length;$('countSubmitted').textContent=cachedNews.filter(x=>x.status==='submitted').length;$('countPublished').textContent=cachedNews.filter(x=>x.status==='published').length;renderNews(cachedNews);}
+function renderNews(rows){const f=$('filter').value,filtered=f==='all'?rows:rows.filter(x=>x.status===f);if(!filtered.length){$('newsList').innerHTML='<p class="muted">এই তালিকায় কোনো খবর নেই।</p>';return;}$('newsList').innerHTML=filtered.map(n=>{const canDelete=currentRole==='admin'||(currentRole==='editor'&&n.status!=='published')||(currentRole==='reporter'&&n.author_id===currentUser.id&&n.status!=='published');return `<article class="story"><div style="flex:1"><h3>${esc(n.headline_bn)}</h3><div class="muted">${esc(n.headline_en)} · ${new Date(n.created_at).toLocaleString()}</div><div class="row" style="margin-top:8px"><span class="pill ${esc(n.status)}">${esc(n.status.toUpperCase())}</span>${n.is_breaking?'<span class="pill">BREAKING</span>':''}</div></div><div class="actions">${n.author_id===currentUser.id&&['reporter','admin'].includes(currentRole)&&['draft','rejected'].includes(n.status)?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}${currentRole==='admin'&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}${canDelete?`<button class="danger" onclick="deleteStory('${esc(n.id)}')">Delete</button>`:''}</div></article>`;}).join('');}
+$('filter').addEventListener('change',()=>renderNews(cachedNews));
+async function loadTrash(){if(currentRole!=='admin')return;$('trashList').textContent='Trash loading...';const {data,error}=await db.from('news').select('id,headline_bn,headline_en,status,created_at,deleted_at,deleted_by').not('deleted_at','is',null).order('deleted_at',{ascending:false});if(error){$('trashList').textContent='Trash load error: '+error.message;return;}const rows=data||[];if(!rows.length){$('trashList').innerHTML='<p class="muted">Trash-এ কোনো খবর নেই।</p>';return;}$('trashList').innerHTML=rows.map(n=>`<article class="story"><div style="flex:1"><h3>${esc(n.headline_bn)}</h3><div class="muted">${esc(n.headline_en)}</div><p class="muted">Deleted: ${new Date(n.deleted_at).toLocaleString()}</p></div><div class="actions"><button onclick="restoreStory('${esc(n.id)}')">Restore</button></div></article>`).join('');}
+$('refreshTrash').addEventListener('click',loadTrash);
+function resetForm(){$('newsForm').reset();$('newsId').value='';$('videoUrl').value='';$('photoFile').value='';$('videoFile').value='';$('formTitle').textContent='Write a News Story';$('formMsg').textContent='';}
 $('cancelEdit').onclick=()=>{resetForm();document.querySelector('[data-tab="list"]').click();};
-
-async function saveStory(status) {
-  let id = $('newsId').value;
-
-  const payload = {
-    headline_bn: $('headlineBn').value.trim(),
-    headline_en: $('headlineEn').value.trim(),
-    body_bn: $('bodyBn').value.trim(),
-    body_en: $('bodyEn').value.trim(),
-    category_id: $('category').value || null,
-    cover_image: $('coverImage').value.trim() || null,
-    video_url: $('videoUrl').value.trim() || null,
-    is_breaking: $('breaking').checked,
-    status,
-    updated_at: new Date().toISOString()
-  };
-
-  if (!payload.headline_bn || !payload.headline_en ||
-      !payload.body_bn || !payload.body_en) {
-    msg('formMsg', 'বাংলা ও ইংরেজি শিরোনাম এবং সংবাদ লিখুন।');
-    return;
-  }
-
-  let result;
-
-  if (id) {
-    result = await db.from('news')
-      .update(payload)
-      .eq('id', id);
-  } else {
-    const insertPayload = {
-      ...payload,
-      author_id: currentUser.id,
-      status: 'draft'
-    };
-
-    result = await db.from('news')
-      .insert(insertPayload)
-      .select('id')
-      .single();
-
-    if (!result.error) {
-      id = result.data.id;
-      $('newsId').value = id;
-
-      if (status === 'submitted') {
-        result = await db.from('news')
-          .update({
-            status: 'submitted',
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', id);
-      }
-    }
-  }
-
-  if (result.error) {
-    msg('formMsg', result.error.message);
-    return;
-  }
-
-  msg(
-    'formMsg',
-    status === 'submitted'
-      ? 'Editor-এর কাছে জমা হয়েছে।'
-      : 'Draft সংরক্ষিত হয়েছে।',
-    true
-  );
-
-  await loadNews();
-
-  if (status === 'submitted') {
-    setTimeout(() => {
-      document.querySelector('[data-tab="list"]').click();
-    }, 700);
-  }
-}
-
-window.uploadNewsMedia = async function(kind) {
-  const isPhoto = kind === 'photo';
-  const file = isPhoto
-    ? $('photoFile').files[0]
-    : $('videoFile').files[0];
-
-  const messageId = isPhoto ? 'photoMsg' : 'videoMsg';
-
-  if (!file) {
-    msg(messageId, 'আগে একটি ফাইল নির্বাচন করুন।');
-    return;
-  }
-
-  const newsId = $('newsId').value;
-
-  if (!newsId) {
-    msg(messageId, 'প্রথমে Save Draft করুন।');
-    return;
-  }
-
-  const allowedTypes = isPhoto
-    ? ['image/jpeg', 'image/png', 'image/webp']
-    : ['video/mp4', 'video/webm', 'video/quicktime'];
-
- const maxSize = isPhoto
-  ? 10 * 1024 * 1024
-  : 50 * 1024 * 1024;
-
-  if (!allowedTypes.includes(file.type)) {
-    msg(messageId, 'এই ফাইলের Format অনুমোদিত নয়।');
-    return;
-  }
-
-  if (file.size > maxSize) {
-    msg(messageId, isPhoto
-      ? 'ছবির সর্বোচ্চ সাইজ 10 MB।'
-      : 'ভিডিওর সর্বোচ্চ সাইজ 50 MB।');
-    return;
-  }
-
-  msg(messageId, 'Upload হচ্ছে...', true);
-
-  const ext = file.name.split('.').pop().toLowerCase();
-  const fileName =
-    `${currentUser.id}/${newsId}/${kind}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
-
-  const { error: uploadError } = await db.storage
-    .from('news-media')
-    .upload(fileName, file, {
-      contentType: file.type,
-      upsert: false
-    });
-
-  if (uploadError) {
-    msg(messageId, 'Upload Error: ' + uploadError.message);
-    return;
-  }
-
-  const { data } = db.storage
-    .from('news-media')
-    .getPublicUrl(fileName);
-
-  const publicUrl = data.publicUrl;
-
-  const updateField = isPhoto
-    ? { cover_image: publicUrl }
-    : { video_url: publicUrl };
-
-  const { error: updateError } = await db
-    .from('news')
-    .update(updateField)
-    .eq('id', newsId);
-
-  if (updateError) {
-    msg(messageId, 'URL Save Error: ' + updateError.message);
-    return;
-  }
-
-  if (isPhoto) {
-    $('coverImage').value = publicUrl;
-  } else {
-    $('videoUrl').value = publicUrl;
-  }
-
-  msg(messageId, 'Upload সফল হয়েছে।', true);
-};
-
+async function saveStory(status){let id=$('newsId').value;const payload={headline_bn:$('headlineBn').value.trim(),headline_en:$('headlineEn').value.trim(),body_bn:$('bodyBn').value.trim(),body_en:$('bodyEn').value.trim(),category_id:$('category').value||null,cover_image:$('coverImage').value.trim()||null,video_url:$('videoUrl').value.trim()||null,is_breaking:$('breaking').checked,status,updated_at:new Date().toISOString()};if(!payload.headline_bn||!payload.headline_en||!payload.body_bn||!payload.body_en){msg('formMsg','বাংলা ও ইংরেজি শিরোনাম এবং সংবাদ লিখুন।');return;}let result;if(id){result=await db.from('news').update(payload).eq('id',id);}else{result=await db.from('news').insert({...payload,author_id:currentUser.id,status:'draft'}).select('id').single();if(!result.error){id=result.data.id;$('newsId').value=id;if(status==='submitted')result=await db.from('news').update({status:'submitted',updated_at:new Date().toISOString()}).eq('id',id);}}if(result.error){msg('formMsg',result.error.message);return;}msg('formMsg',status==='submitted'?'Editor-এর কাছে জমা হয়েছে।':'Draft সংরক্ষিত হয়েছে।',true);await loadNews();if(status==='submitted')setTimeout(()=>document.querySelector('[data-tab="list"]').click(),700);}
+window.uploadNewsMedia=async function(kind){const isPhoto=kind==='photo',file=isPhoto?$('photoFile').files[0]:$('videoFile').files[0],messageId=isPhoto?'photoMsg':'videoMsg';if(!file){msg(messageId,'আগে একটি ফাইল নির্বাচন করুন।');return;}const newsId=$('newsId').value;if(!newsId){msg(messageId,'প্রথমে Save Draft করুন।');return;}const allowedTypes=isPhoto?['image/jpeg','image/png','image/webp']:['video/mp4','video/webm','video/quicktime'],maxSize=isPhoto?10*1024*1024:50*1024*1024;if(!allowedTypes.includes(file.type)){msg(messageId,'এই ফাইলের Format অনুমোদিত নয়।');return;}if(file.size>maxSize){msg(messageId,isPhoto?'ছবির সর্বোচ্চ সাইজ 10 MB।':'ভিডিওর সর্বোচ্চ সাইজ 50 MB।');return;}msg(messageId,'Upload হচ্ছে...',true);const ext=file.name.split('.').pop().toLowerCase(),fileName=`${currentUser.id}/${newsId}/${kind}-${Date.now()}-${crypto.randomUUID()}.${ext}`;const {error:uploadError}=await db.storage.from('news-media').upload(fileName,file,{contentType:file.type,upsert:false});if(uploadError){msg(messageId,'Upload Error: '+uploadError.message);return;}const publicUrl=db.storage.from('news-media').getPublicUrl(fileName).data.publicUrl,updateField=isPhoto?{cover_image:publicUrl}:{video_url:publicUrl};const {error:updateError}=await db.from('news').update(updateField).eq('id',newsId);if(updateError){msg(messageId,'URL Save Error: '+updateError.message);return;}if(isPhoto)$('coverImage').value=publicUrl;else $('videoUrl').value=publicUrl;msg(messageId,'Upload সফল হয়েছে।',true);};
 $('newsForm').onsubmit=async e=>{e.preventDefault();await saveStory('draft');};$('submitStory').onclick=()=>saveStory('submitted');
-window.editStory=async id=>{const {data,error}=await db.from('news').select('*').eq('id',id).single();if(error){alert(error.message);return;}$('newsId').value=data.id;$('headlineBn').value=data.headline_bn;$('headlineEn').value=data.headline_en;$('bodyBn').value=data.body_bn;$('bodyEn').value=data.body_en;$('category').value=data.category_id||'';$('coverImage').value=data.cover_image||'';$('videoUrl').value = data.video_url || '';
-$('photoFile').value = '';
-$('videoFile').value = '';$('breaking').checked=data.is_breaking;$('formTitle').textContent='Edit News Story';document.querySelector('[data-tab="compose"]').click();};
+window.editStory=async id=>{const {data,error}=await db.from('news').select('*').eq('id',id).single();if(error){alert(error.message);return;}$('newsId').value=data.id;$('headlineBn').value=data.headline_bn;$('headlineEn').value=data.headline_en;$('bodyBn').value=data.body_bn;$('bodyEn').value=data.body_en;$('category').value=data.category_id||'';$('coverImage').value=data.cover_image||'';$('videoUrl').value=data.video_url||'';$('photoFile').value='';$('videoFile').value='';$('breaking').checked=data.is_breaking;$('formTitle').textContent='Edit News Story';document.querySelector('[data-tab="compose"]').click();};
 window.quickSubmit=async id=>{const {error}=await db.from('news').update({status:'submitted',updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else loadNews();};
-
-window.deleteStory = async (id) => {
-  if (!confirm('আপনি কি খবরটি Trash-এ পাঠাতে চান? ৩০ দিনের মধ্যে Restore করা যাবে।')) {
-    return;
-  }
-
-  const { error } = await db.rpc('soft_delete_news', {
-    p_news_id: id
-  });
-
-  if (error) {
-    alert('Delete Error: ' + error.message);
-    return;
-  }
-
-  alert('খবরটি Trash-এ পাঠানো হয়েছে।');
-  await loadNews();
-};
-
-window.restoreStory = async (id) => {
-  if (!confirm('আপনি কি এই খবরটি Restore করতে চান?')) {
-    return;
-  }
-
-  const { error } = await db.rpc('restore_deleted_news', {
-    p_news_id: id
-  });
-
-  if (error) {
-    alert('Restore Error: ' + error.message);
-    return;
-  }
-
-  alert('খবরটি সফলভাবে Restore হয়েছে।');
-
-  await loadTrash();
-  await loadNews();
-};
+window.deleteStory=async id=>{if(!confirm('আপনি কি খবরটি Trash-এ পাঠাতে চান? ৩০ দিনের মধ্যে Restore করা যাবে।'))return;const {error}=await db.rpc('soft_delete_news',{p_news_id:id});if(error){alert('Delete Error: '+error.message);return;}alert('খবরটি Trash-এ পাঠানো হয়েছে।');await loadNews();};
+window.restoreStory=async id=>{if(!confirm('আপনি কি এই খবরটি Restore করতে চান?'))return;const {error}=await db.rpc('restore_deleted_news',{p_news_id:id});if(error){alert('Restore Error: '+error.message);return;}alert('খবরটি সফলভাবে Restore হয়েছে।');await loadTrash();await loadNews();};
 window.setStatus=async(id,status)=>{const patch={status,updated_at:new Date().toISOString()};if(status==='published')patch.published_at=new Date().toISOString();const {error}=await db.from('news').update(patch).eq('id',id);if(error)alert(error.message);else loadNews();};
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-// Show the Forgot Password form
-$('forgotLink').addEventListener('click', e => {
-  e.preventDefault();
-  $('loginPanel').classList.add('hidden');
-  $('recoveryPanel').classList.remove('hidden');
-  $('recoveryEmail').value = $('email').value;
-  $('recoveryMsg').textContent = '';
-});
 
-// Back to Login
-$('backToLogin').addEventListener('click', () => {
-  $('recoveryPanel').classList.add('hidden');
-  $('loginPanel').classList.remove('hidden');
-});
+// Branding functions are intentionally declared once, outside the tab loop.
+async function loadBranding(){const {data,error}=await db.from('website_settings').select('logo_url,banner_url').eq('id','main').maybeSingle();if(error){msg('brandingMessage',error.message);return;}$('logoPreview').src=data?.logo_url||'';$('bannerPreview').src=data?.banner_url||'';}
+async function saveBranding(){const logo=$('logoFile').files[0],banner=$('bannerFile').files[0];if(!logo&&!banner){msg('brandingMessage','Please select a Logo or Banner.');return;}const updates={id:'main',updated_at:new Date().toISOString()};async function uploadImage(file,name){if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw new Error('Only PNG, JPG and WEBP images are allowed.');if(file.size>50*1024*1024)throw new Error('Image size must be under 50 MB.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=`${name}-${Date.now()}-${crypto.randomUUID()}.${ext}`;const {error}=await db.storage.from('site-branding').upload(path,file,{contentType:file.type});if(error)throw error;return db.storage.from('site-branding').getPublicUrl(path).data.publicUrl;}try{$('saveBrandingButton').disabled=true;if(logo)updates.logo_url=await uploadImage(logo,'logo');if(banner)updates.banner_url=await uploadImage(banner,'banner');const {error}=await db.from('website_settings').upsert(updates,{onConflict:'id'});if(error)throw error;await loadBranding();msg('brandingMessage','Branding saved successfully.',true);}catch(error){msg('brandingMessage',error.message||'Upload failed.');}finally{$('saveBrandingButton').disabled=false;}}
+$('saveBrandingButton').addEventListener('click',saveBranding);
+$('logoFile').addEventListener('change',()=>{const file=$('logoFile').files[0];if(file)$('logoPreview').src=URL.createObjectURL(file);});
+$('bannerFile').addEventListener('change',()=>{const file=$('bannerFile').files[0];if(file)$('bannerPreview').src=URL.createObjectURL(file);});
 
-// Send password recovery email
-$('recoveryForm').addEventListener('submit', async e => {
-  e.preventDefault();
+document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{const tab=button.dataset.tab;if(tab==='users'&&currentRole!=='admin')return;if(tab==='branding'&&currentRole!=='admin')return;if(tab==='trash'&&currentRole!=='admin')return;document.querySelectorAll('[data-tab]').forEach(btn=>btn.classList.toggle('active',btn===button));['list','compose','users','branding','trash'].forEach(name=>$(name+'Tab').classList.toggle('hidden',tab!==name));if(tab==='trash')loadTrash();if(tab==='branding')loadBranding();if(tab==='compose'&&!$('newsId').value)resetForm();closeMobileMenu();}));
 
-  const email = $('recoveryEmail').value.trim();
-  msg('recoveryMsg', 'Reset link পাঠানো হচ্ছে...', true);
-
-  const redirectUrl = window.location.origin + window.location.pathname;
-
-  const { error } = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: redirectUrl
-  });
-
-  if (error) {
-    msg('recoveryMsg', error.message);
-    return;
-  }
-
-  msg(
-    'recoveryMsg',
-    'Reset link পাঠানো হয়েছে। আপনার ইমেল Inbox এবং Spam folder দেখুন।',
-    true
-  );
-});
-
-// Supabase recovery link opens this page and triggers PASSWORD_RECOVERY
-db.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    $('loginPanel').classList.add('hidden');
-    $('recoveryPanel').classList.add('hidden');
-    $('appPanel').classList.add('hidden');
-    $('newPasswordPanel').classList.remove('hidden');
-  }
-});
-
-// Save the new password
-$('newPasswordForm').addEventListener('submit', async e => {
-  e.preventDefault();
-
-  const password = $('newPassword').value;
-  const confirm = $('confirmPassword').value;
-
-  if (password.length < 8) {
-    msg('newPasswordMsg', 'Password কমপক্ষে ৮ অক্ষরের হতে হবে।');
-    return;
-  }
-
-  if (password !== confirm) {
-    msg('newPasswordMsg', 'দুটি Password মিলছে না।');
-    return;
-  }
-
-  msg('newPasswordMsg', 'Password আপডেট হচ্ছে...', true);
-
-  const { error } = await db.auth.updateUser({ password });
-
-  if (error) {
-    msg('newPasswordMsg', error.message);
-    return;
-  }
-
-  $('newPasswordPanel').classList.add('hidden');
-  $('loginPanel').classList.remove('hidden');
-  $('password').value = '';
-  msg('loginMsg', 'নতুন Password সফলভাবে সেট হয়েছে। এখন Login করুন।', true);
-});
-db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.reload();}});checkSession();
-  
-$('refreshTrash').addEventListener('click', loadTrash);
-
-document.querySelectorAll('[data-tab]').forEach(button => {
-  async function loadBranding() {
-  const { data, error } = await db
-    .from('website_settings')
-    .select('logo_url,banner_url')
-    .eq('id', 'main')
-    .maybeSingle();
-
-  if (error) {
-    msg('brandingMessage', error.message);
-    return;
-  }
-
-  $('logoPreview').src = data?.logo_url || '';
-  $('bannerPreview').src = data?.banner_url || '';
-}
-
-async function saveBranding() {
-  const logo = $('logoFile').files[0];
-  const banner = $('bannerFile').files[0];
-
-  if (!logo && !banner) {
-    msg('brandingMessage', 'Please select a Logo or Banner.');
-    return;
-  }
-
-  const updates = {
-    id: 'main',
-    updated_at: new Date().toISOString()
-  };
-
-  async function uploadImage(file, name) {
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      throw new Error('Only PNG, JPG and WEBP images are allowed.');
-    }
-
-    if (file.size > 50 * 1024 * 1024) {
-      throw new Error('Image size must be under 50 MB.');
-    }
-
-    const ext = file.type === 'image/png' ? 'png' :
-                file.type === 'image/webp' ? 'webp' : 'jpg';
-
-    const path = `${name}-${Date.now()}-${crypto.randomUUID()}.${ext}`;
-
-    const { error } = await db.storage
-      .from('site-branding')
-      .upload(path, file, { contentType: file.type });
-
-    if (error) throw error;
-
-    return db.storage.from('site-branding').getPublicUrl(path).data.publicUrl;
-  }
-
-  try {
-    $('saveBrandingButton').disabled = true;
-
-    if (logo) updates.logo_url = await uploadImage(logo, 'logo');
-    if (banner) updates.banner_url = await uploadImage(banner, 'banner');
-
-    const { error } = await db
-      .from('website_settings')
-      .upsert(updates, { onConflict: 'id' });
-
-    if (error) throw error;
-
-    await loadBranding();
-    msg('brandingMessage', 'Branding saved successfully.', true);
-  } catch (error) {
-    msg('brandingMessage', error.message || 'Upload failed.');
-  } finally {
-    $('saveBrandingButton').disabled = false;
-  }
-}
-
-$('saveBrandingButton').addEventListener('click', saveBranding);
-
-$('logoFile').addEventListener('change', () => {
-  const file = $('logoFile').files[0];
-  if (file) $('logoPreview').src = URL.createObjectURL(file);
-});
-
-$('bannerFile').addEventListener('change', () => {
-  const file = $('bannerFile').files[0];
-  if (file) $('bannerPreview').src = URL.createObjectURL(file);
-});
-  button.addEventListener('click', () => {
-    const tab = button.dataset.tab;
-
-    if (tab === 'users' && currentRole !== 'admin') return;
-    if (tab === 'branding' && currentRole !== 'admin') return;
-    if (tab === 'trash' && currentRole !== 'admin') return;
-
-    document.querySelectorAll('[data-tab]').forEach(btn => {
-      btn.classList.toggle('active', btn === button);
-    });
-
-    $('listTab').classList.toggle('hidden', tab !== 'list');
-    $('composeTab').classList.toggle('hidden', tab !== 'compose');
-    $('usersTab').classList.toggle('hidden', tab !== 'users');
-    $('brandingTab').classList.toggle('hidden', tab !== 'branding');
-    $('trashTab').classList.toggle('hidden', tab !== 'trash');
-
-    if (tab === 'trash') loadTrash();
-    if (tab === 'branding') loadBranding();
-
-    if (tab === 'compose' && !$('newsId').value) {
-      resetForm();
-    }
-  });
-});
+$('forgotLink').addEventListener('click',e=>{e.preventDefault();$('loginPanel').classList.add('hidden');$('recoveryPanel').classList.remove('hidden');$('recoveryEmail').value=$('email').value;$('recoveryMsg').textContent='';});
+$('backToLogin').addEventListener('click',()=>{$('recoveryPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');});
+$('recoveryForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('recoveryEmail').value.trim();msg('recoveryMsg','Reset link পাঠানো হচ্ছে...',true);const redirectUrl=window.location.origin+window.location.pathname;const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl});if(error){msg('recoveryMsg',error.message);return;}msg('recoveryMsg','Reset link পাঠানো হয়েছে। আপনার ইমেল Inbox এবং Spam folder দেখুন।',true);});
+db.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){$('loginPanel').classList.add('hidden');$('recoveryPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('newPasswordPanel').classList.remove('hidden');}if(event==='SIGNED_OUT')location.reload();});
+$('newPasswordForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('newPassword').value,confirmPassword=$('confirmPassword').value;if(password.length<8){msg('newPasswordMsg','Password কমপক্ষে ৮ অক্ষরের হতে হবে।');return;}if(password!==confirmPassword){msg('newPasswordMsg','দুটি Password মিলছে না।');return;}msg('newPasswordMsg','Password আপডেট হচ্ছে...',true);const {error}=await db.auth.updateUser({password});if(error){msg('newPasswordMsg',error.message);return;}$('newPasswordPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('password').value='';msg('loginMsg','নতুন Password সফলভাবে সেট হয়েছে। এখন Login করুন।',true);});
+checkSession();
 </script>
-</body></html>
+</body>
+</html>
