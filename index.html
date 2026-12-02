@@ -240,7 +240,7 @@
     $("message").textContent = language === "bn" ? "খবর লোড হচ্ছে..." : "Loading news...";
     const { data, error } = await db
       .from("news")
-      .select("id,headline_bn,headline_en,body_bn,body_en,cover_image,is_breaking,published_at,created_at,category_id")
+      .select("id,headline_bn,headline_en,body_bn,body_en,cover_image,video_url,is_breaking,published_at,created_at,category_id")
       .eq("status", "published")
       .is("deleted_at", null)
       .order("published_at", { ascending: false, nullsFirst: false });
