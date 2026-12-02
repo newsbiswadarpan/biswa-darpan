@@ -45,7 +45,7 @@
 <section id="appPanel" class="hidden">
 <div class="row between"><div><h1 style="margin:0">Newsroom Dashboard</h1><p class="muted" style="margin:5px 0">খবর তৈরি, জমা, পর্যালোচনা ও প্রকাশ করুন</p></div><button id="refresh" class="secondary">Refresh</button></div>
 <div class="grid"><div class="stat"><span class="muted">All visible news</span><strong id="countAll">0</strong></div><div class="stat"><span class="muted">Draft</span><strong id="countDraft">0</strong></div><div class="stat"><span class="muted">Submitted</span><strong id="countSubmitted">0</strong></div><div class="stat"><span class="muted">Published</span><strong id="countPublished">0</strong></div></div>
-<div class="tabs"><button class="active" data-tab="list">News List</button><button data-tab="compose">Write News</button></div>
+<div class="tabs">   <button class="active" data-tab="list">News List</button>   <button data-tab="compose">Write News</button>   <button data-tab="users" id="usersTabButton" class="hidden">User Management</button> </div>
 <section id="listTab" class="panel"><div class="row between"><h2 style="margin:0">News Articles</h2><select id="filter" style="max-width:190px"><option value="all">All statuses</option><option>draft</option><option>submitted</option><option>approved</option><option>published</option><option>rejected</option></select></div><div id="newsList" style="margin-top:12px"></div></section>
 <section id="composeTab" class="panel hidden"><h2 id="formTitle">Write a News Story</h2><form id="newsForm"><input type="hidden" id="newsId"><div class="two"><div><label>বাংলা শিরোনাম *</label><input id="headlineBn" required maxlength="250"></div><div><label>English Headline *</label><input id="headlineEn" required maxlength="250"></div></div><div class="two"><div><label>বাংলা সংবাদ *</label><textarea id="bodyBn" required></textarea></div><div><label>English Story *</label><textarea id="bodyEn" required></textarea></div></div><div class="two">
   <div>
@@ -82,7 +82,34 @@
   <label>Video URL (optional)</label>
   <input id="videoUrl" type="url" placeholder="https://...">
 </div><label class="row" style="font-weight:500"><input id="breaking" type="checkbox" style="width:auto"> Breaking News</label><div class="row" style="margin-top:16px"><button type="submit" id="saveDraft">Save Draft</button><button type="button" id="submitStory" class="secondary">Submit to Editor</button><button type="button" id="cancelEdit" class="secondary">Cancel</button></div><p id="formMsg"></p></form></section>
-<div class="notice">প্রকাশিত খবর অ্যাপে দেখানোর জন্য প্রস্তুত হবে। Facebook Page Publishing ও Push Notification চালু করতে পরবর্তী ধাপে আলাদা নিরাপদ server-side integration প্রয়োজন।</div>
+
+<section id="usersTab" class="panel hidden">
+  <h2>User Management</h2>
+  <p class="muted">নতুন Reporter ও Editor Account তৈরি করুন।</p>
+
+  <form id="createUserForm">
+    <label>Full Name</label>
+    <input id="newUserName" type="text" required>
+
+    <label>Email Address</label>
+    <input id="newUserEmail" type="email" required>
+
+    <label>Password (Minimum 8 characters)</label>
+    <input id="newUserPassword" type="password" minlength="8" required>
+
+    <label>User Role</label>
+    <select id="newUserRole" required>
+      <option value="reporter">Reporter</option>
+      <option value="editor">Editor</option>
+    </select>
+
+    <button type="submit">Create User</button>
+    <p id="createUserMsg" class="muted"></p>
+  </form>
+</section>
+
+
+  <div class="notice">প্রকাশিত খবর অ্যাপে দেখানোর জন্য প্রস্তুত হবে। Facebook Page Publishing ও Push Notification চালু করতে পরবর্তী ধাপে আলাদা নিরাপদ server-side integration প্রয়োজন।</div>
 </section>
 </main>
 <script>
@@ -94,13 +121,77 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let currentUser=null, currentRole=null, categories=[];
 const $=id=>document.getElementById(id);
 const msg=(id,text,ok=false)=>{ $(id).textContent=text; $(id).className=ok?'success':'error'; };
-function showApp(user,role){currentUser=user;currentRole=role;$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logout').classList.remove('hidden');$('who').textContent=(user.email||'')+' · '+role.toUpperCase();$('composeTab').classList.add('hidden');$('listTab').classList.remove('hidden');loadAll();}
+  
+$('createUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  if (currentRole !== 'admin') {
+    msg('createUserMsg', 'Only Admin can create users.');
+    return;
+  }
+
+  const button = e.submitter;
+  if (button) button.disabled = true;
+
+  msg('createUserMsg', 'Creating user...');
+
+  try {
+    const { data, error } = await db.functions.invoke('admin-create-user', {
+      body: {
+        full_name: $('newUserName').value.trim(),
+        email: $('newUserEmail').value.trim(),
+        password: $('newUserPassword').value,
+        role: $('newUserRole').value
+      }
+    });
+
+    if (error) throw error;
+    if (!data || !data.success) {
+      throw new Error(data?.error || 'User creation failed.');
+    }
+
+    msg('createUserMsg', 'User created successfully!', true);
+    $('createUserForm').reset();
+
+  } catch (error) {
+    msg('createUserMsg', error.message || 'Something went wrong.');
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+
+function showApp(user,role){
+  currentUser=user;
+  currentRole=role;
+
+  $('loginPanel').classList.add('hidden');
+  $('appPanel').classList.remove('hidden');
+  $('logout').classList.remove('hidden');
+
+  $('who').textContent=(user.email||'')+' · '+role.toUpperCase();
+
+  $('composeTab').classList.add('hidden');
+  $('listTab').classList.remove('hidden');
+  $('usersTab').classList.add('hidden');
+
+  $('usersTabButton').classList.toggle('hidden', role !== 'admin');
+
+  document.querySelector('[data-tab="list"]').click();
+
+  loadAll();
+}
+
 async function checkSession(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data,error}=await db.from('profiles').select('role,full_name').eq('id',session.user.id).single();if(error){$('loginMsg').textContent='Profile পাওয়া যায়নি: '+error.message;return;}showApp(session.user,data.role);}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();msg('loginMsg','');const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){msg('loginMsg',error.message);return;}const p=await db.from('profiles').select('role').eq('id',data.user.id).single();if(p.error){msg('loginMsg',p.error.message);await db.auth.signOut();return;}showApp(data.user,p.data.role);});
 $('logout').onclick=async()=>{await db.auth.signOut();location.reload();};
 async function loadAll(){await loadCategories();await loadNews();}
 async function loadCategories(){const {data,error}=await db.from('categories').select('id,name_bn,name_en').order('name_en');if(error){msg('formMsg','Categories: '+error.message);return;}categories=data||[];$('category').innerHTML='<option value="">বিভাগ নির্বাচন করুন</option>'+categories.map(c=>`<option value="${c.id}">${esc(c.name_bn)} / ${esc(c.name_en)}</option>`).join('');}
- async function loadNews(){   let query = db.from('news')     .select('id,headline_bn,headline_en,status,is_breaking,created_at,author_id,category_id');    if(currentRole === 'reporter'){     query = query.eq('author_id', currentUser.id);   }    const {data,error} = await query     .order('created_at',{ascending:false})     .limit(100);    if(error){     $('newsList').textContent='News load error: '+error.message;     return;   }    const rows=data||[];    $('countAll').textContent=rows.length;   $('countDraft').textContent=rows.filter(x=>x.status==='draft').length;   $('countSubmitted').textContent=rows.filter(x=>x.status==='submitted').length;   $('countPublished').textContent=rows.filter(x=>x.status==='published').length;    renderNews(rows); }
+ async function loadNews(){   let query = db.from('news')     .select('id,headline_bn,headline_en,status,is_breaking,created_at,author_id,category_id');
+
+query = query.is('deleted_at', null);
+
+if(currentRole === 'reporter'){     query = query.eq('author_id', currentUser.id);   }    const {data,error} = await query     .order('created_at',{ascending:false})     .limit(100);    if(error){     $('newsList').textContent='News load error: '+error.message;     return;   }    const rows=data||[];    $('countAll').textContent=rows.length;   $('countDraft').textContent=rows.filter(x=>x.status==='draft').length;   $('countSubmitted').textContent=rows.filter(x=>x.status==='submitted').length;   $('countPublished').textContent=rows.filter(x=>x.status==='published').length;    renderNews(rows); }
 
 function renderNews(rows) {
   const f = $('filter').value;
@@ -288,9 +379,9 @@ window.uploadNewsMedia = async function(kind) {
     ? ['image/jpeg', 'image/png', 'image/webp']
     : ['video/mp4', 'video/webm', 'video/quicktime'];
 
-  const maxSize = isPhoto
-    ? 10 * 1024 * 1024
-    : 100 * 1024 * 1024;
+ const maxSize = isPhoto
+  ? 10 * 1024 * 1024
+  : 50 * 1024 * 1024;
 
   if (!allowedTypes.includes(file.type)) {
     msg(messageId, 'এই ফাইলের Format অনুমোদিত নয়।');
@@ -358,21 +449,20 @@ $('videoFile').value = '';$('breaking').checked=data.is_breaking;$('formTitle').
 window.quickSubmit=async id=>{const {error}=await db.from('news').update({status:'submitted',updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else loadNews();};
 
 window.deleteStory = async (id) => {
-  if (!confirm('আপনি কি এই খবরটি স্থায়ীভাবে Delete করতে চান?')) {
+  if (!confirm('আপনি কি খবরটি Trash-এ পাঠাতে চান? ৩০ দিনের মধ্যে Restore করা যাবে।')) {
     return;
   }
 
-  const { error } = await db
-    .from('news')
-    .delete()
-    .eq('id', id);
+  const { error } = await db.rpc('soft_delete_news', {
+    p_news_id: id
+  });
 
   if (error) {
     alert('Delete Error: ' + error.message);
     return;
   }
 
-  alert('News Delete করা হয়েছে।');
+   alert('খবরটি Trash-এ পাঠানো হয়েছে।');
   await loadNews();
 };
 window.setStatus=async(id,status)=>{const patch={status,updated_at:new Date().toISOString()};if(status==='published')patch.published_at=new Date().toISOString();const {error}=await db.from('news').update(patch).eq('id',id);if(error)alert(error.message);else loadNews();};
@@ -460,9 +550,12 @@ $('newPasswordForm').addEventListener('submit', async e => {
 });
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){location.reload();}});checkSession();
   
+
 document.querySelectorAll('[data-tab]').forEach(button => {
   button.addEventListener('click', () => {
     const tab = button.dataset.tab;
+
+    if (tab === 'users' && currentRole !== 'admin') return;
 
     document.querySelectorAll('[data-tab]').forEach(btn => {
       btn.classList.toggle('active', btn === button);
@@ -470,12 +563,14 @@ document.querySelectorAll('[data-tab]').forEach(button => {
 
     $('listTab').classList.toggle('hidden', tab !== 'list');
     $('composeTab').classList.toggle('hidden', tab !== 'compose');
+    $('usersTab').classList.toggle('hidden', tab !== 'users');
 
     if (tab === 'compose' && !$('newsId').value) {
       resetForm();
     }
   });
 });
+
 
 </script>
 </body></html>
