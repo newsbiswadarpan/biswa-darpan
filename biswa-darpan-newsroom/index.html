@@ -201,9 +201,11 @@ function showApp(user,role){
   $('composeTab').classList.add('hidden');
   $('listTab').classList.remove('hidden');
   $('usersTab').classList.add('hidden');
+  $('brandingTab').classList.add('hidden');
   $('trashTab').classList.add('hidden');
 
   $('usersTabButton').classList.toggle('hidden', role !== 'admin');
+  $('brandingTabButton').classList.toggle('hidden', role !== 'admin');
   $('trashTabButton').classList.toggle('hidden', role !== 'admin');
 
   document.querySelector('[data-tab="list"]').click();
