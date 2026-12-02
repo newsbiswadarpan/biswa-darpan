@@ -794,7 +794,7 @@ async function uploadGalleryPhotos(){
       const imageUrl=db.storage.from('news-media').getPublicUrl(path).data.publicUrl;
       const {error:rowError}=await db.from('news_images').insert({
         news_id:newsId,image_url:imageUrl,storage_path:path,
-        caption:file.name,display_order:Date.now()+uploaded
+        caption:file.name,display_order:uploaded
       });
       if(rowError)throw rowError;
       uploaded++;
