@@ -259,6 +259,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
         <div class="row form-actions">
           <button type="submit" id="saveDraft">Save Draft</button>
           <button type="button" id="submitStory" class="secondary">Submit to Editor</button>
+          <button type="button" id="publishStory" class="hidden">Publish News</button>
           <button type="button" id="cancelEdit" class="secondary">Cancel</button>
         </div>
         <p id="formMsg"></p>
@@ -347,7 +348,7 @@ const SUPABASE_URL='https://orjhlmoodlerlujwtqvz.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_n6VgkxI00FwQ4ph7Xe56OQ_NwVSUw6Y';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
-let currentUser=null,currentRole=null,categories=[],cachedNews=[],cachedUsers=[];
+let currentUser=null,currentRole=null,currentProfileName="",categories=[],cachedNews=[],cachedUsers=[];
 const $=id=>document.getElementById(id);
 
 const msg=(id,text,ok=false)=>{
@@ -411,9 +412,11 @@ $('createUserForm').addEventListener('submit',async e=>{
 });
 
 /* APP SESSION */
-function showApp(user,role){
+function showApp(user,role,fullName=""){
   currentUser=user;
   currentRole=role;
+  currentProfileName=fullName||user.email||"Reporter";
+  $("publishStory").classList.toggle("hidden",role!=="admin");
 
   $('loginPanel').classList.add('hidden');
   $('recoveryPanel').classList.add('hidden');
@@ -445,7 +448,7 @@ async function checkSession(){
     return;
   }
 
-  showApp(session.user,data.role);
+  showApp(session.user,data.role,data.full_name);
 }
 
 $('loginForm').addEventListener('submit',async e=>{
@@ -463,7 +466,7 @@ $('loginForm').addEventListener('submit',async e=>{
   }
 
   const p=await db.from('profiles')
-    .select('role')
+    .select('role,full_name')
     .eq('id',data.user.id)
     .single();
 
@@ -473,7 +476,7 @@ $('loginForm').addEventListener('submit',async e=>{
     return;
   }
 
-  showApp(data.user,p.data.role);
+  showApp(data.user,p.data.role,p.data.full_name);
 });
 
 $('logout').onclick=async()=>{
@@ -642,7 +645,8 @@ async function saveStory(status){
     cover_image:$('coverImage').value.trim()||null,
     video_url:$('videoUrl').value.trim()||null,
     is_breaking:$('breaking').checked,
-    status:id?($('existingStatus').value||status):status,
+    reporter_name:currentProfileName,
+    status:status==='published'?'published':(id?($('existingStatus').value||status):status),
     updated_at:new Date().toISOString()
   };
 
@@ -666,10 +670,10 @@ async function saveStory(status){
       id=result.data.id;
       $('newsId').value=id;
 
-      if(status==='submitted'){
-        result=await db.from('news')
-          .update({status:'submitted',updated_at:new Date().toISOString()})
-          .eq('id',id);
+      if(status==='submitted'||status==='published'){
+        const statusPatch={status,updated_at:new Date().toISOString()};
+        if(status==='published')statusPatch.published_at=new Date().toISOString();
+        result=await db.from('news').update(statusPatch).eq('id',id);
       }
     }
   }
@@ -679,7 +683,7 @@ async function saveStory(status){
     return;
   }
 
-  msg('formMsg',status==='submitted'?'Editor-এর কাছে জমা হয়েছে।':'Draft সংরক্ষিত হয়েছে।',true);
+  msg('formMsg',status==='published'?'News সফলভাবে Publish হয়েছে।':(status==='submitted'?'Editor-এর কাছে জমা হয়েছে।':'Draft সংরক্ষিত হয়েছে।'),true);
   await loadNews();
   await loadNewsGallery(id);
 
@@ -829,6 +833,11 @@ $('newsForm').onsubmit=async e=>{
 };
 
 $('submitStory').onclick=()=>saveStory('submitted');
+$('publishStory').onclick=()=>{
+  if(currentRole!=='admin')return;
+  if(!confirm('এই News এখনই Public Website-এ Publish করতে চান?'))return;
+  saveStory('published');
+};
 
 window.editStory=async id=>{
   const {data,error}=await db.from('news').select('*').eq('id',id).single();
