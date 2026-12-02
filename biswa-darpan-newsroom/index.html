@@ -645,7 +645,6 @@ async function saveStory(status){
     cover_image:$('coverImage').value.trim()||null,
     video_url:$('videoUrl').value.trim()||null,
     is_breaking:$('breaking').checked,
-    reporter_name:currentProfileName,
     status:status==='published'?'published':(id?($('existingStatus').value||status):status),
     updated_at:new Date().toISOString()
   };
@@ -663,6 +662,7 @@ async function saveStory(status){
     result=await db.from('news').insert({
       ...payload,
       author_id:currentUser.id,
+      reporter_name:currentProfileName,
       status:'draft'
     }).select('id').single();
 
