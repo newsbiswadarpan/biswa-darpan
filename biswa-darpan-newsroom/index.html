@@ -1212,7 +1212,21 @@ window.deleteUser=async function(id){
     await loadUsers();
 
   }catch(error){
-    alert('Delete Error: '+(error.message||String(error)));
+    let detail=error?.message||String(error);
+    // Supabase FunctionsHttpError exposes the server response in error.context.
+    try{
+      const response=error?.context;
+      if(response && typeof response.json==='function'){
+        const payload=await response.clone().json();
+        detail=[payload.error,payload.details,payload.hint].filter(Boolean).join('\\n');
+      }else if(response && typeof response.text==='function'){
+        const raw=await response.clone().text();
+        if(raw)detail=raw;
+      }
+    }catch(parseError){
+      console.warn('Could not parse delete error response:',parseError);
+    }
+    alert('Delete Error:\\n'+detail);
   }
 };
 
