@@ -197,6 +197,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
       <button data-tab="compose"><span class="nav-icon">✎</span>Write News</button>
       <button data-tab="trash" id="trashTabButton" class="hidden"><span class="nav-icon">▧</span>Trash</button>
       <button data-tab="users" id="usersTabButton" class="hidden"><span class="nav-icon">♙</span>User Management</button>
+      <button data-tab="profile" id="profileTabButton"><span class="nav-icon">◎</span>My Profile</button>
       <button data-tab="branding" id="brandingTabButton" class="hidden"><span class="nav-icon">▣</span>Website Branding</button>
     </nav>
     <div class="sidebar-foot">Biswa Darpan<br>Newsroom Management</div>
@@ -299,6 +300,22 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
       </form>
     </section>
 
+    <section id="profileTab" class="panel hidden">
+      <h2>My Profile</h2>
+      <p class="muted">আপনার Profile পরিবর্তনের অনুরোধ Admin-এর অনুমোদনের পর কার্যকর হবে।</p>
+      <form id="selfProfileForm" class="create-user-panel">
+        <label>Full Name</label><input id="selfProfileName" required>
+        <label>Mobile Number</label><input id="selfProfileMobile" type="tel" inputmode="tel">
+        <label>Address</label><input id="selfProfileAddress">
+        <label>Profile Photo</label><input id="selfProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="selfProfilePhotoPreview" class="profile-photo-preview" alt="Profile photo preview">
+        <button type="submit" id="submitProfileRequest">Submit for Admin Approval</button>
+        <p id="selfProfileMessage"></p>
+      </form>
+      <h3 style="margin-top:22px">My Profile Change Requests</h3>
+      <div id="myProfileRequests" class="user-card-grid"></div>
+    </section>
+
     <section id="brandingTab" class="panel hidden">
       <h2>Website Branding</h2>
       <h3>Website Logo</h3>
@@ -334,6 +351,8 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
           <div class="wide"><button type="submit" id="createUserButton">Create User</button><p id="createUserMsg"></p></div>
         </div></form>
       </div>
+      <div class="user-section-heading"><div><h3 style="margin:0;color:var(--navy)">Pending Profile Approvals</h3><p class="muted" style="margin:4px 0 0;font-size:12px">User-দের Profile Update অনুরোধ Review করুন</p></div><button type="button" class="secondary" id="refreshProfileRequests">↻ Refresh Requests</button></div>
+      <div id="pendingProfileRequests" class="user-card-grid"></div>
       <div class="user-section-heading"><div><h3 style="margin:0;color:var(--navy)">Team Members</h3><p class="muted" style="margin:4px 0 0;font-size:12px">সব User-এর তালিকা ও Account পরিচালনা</p></div></div>
       <div class="user-toolbar"><input id="userSearch" type="search" placeholder="নাম বা Email দিয়ে খুঁজুন..."><select id="userRoleFilter" aria-label="Filter by role"><option value="all">সব Role</option><option value="admin">Admin</option><option value="editor">Editor</option><option value="reporter">Reporter</option></select></div>
       <div id="usersList" class="user-card-grid"><p class="muted">Users loading...</p></div>
@@ -443,12 +462,21 @@ $('createUserForm').addEventListener('submit',async e=>{
 });
 
 /* APP SESSION */
-function showApp(user,role,fullName=""){
+function showApp(user,role,fullName="",mustChangePassword=false){
   currentUser=user;
   currentRole=role;
   currentProfileName=fullName||user.email||"Reporter";
   $("publishStory").classList.toggle("hidden",role!=="admin");
 
+  if(mustChangePassword){
+    $('loginPanel').classList.add('hidden');
+    $('recoveryPanel').classList.add('hidden');
+    $('appPanel').classList.add('hidden');
+    $('logout').classList.remove('hidden');
+    $('newPasswordPanel').classList.remove('hidden');
+    $('newPasswordMsg').textContent='প্রথমবার Login: Newsroom ব্যবহারের আগে নতুন Password সেট করুন।';
+    return;
+  }
   $('loginPanel').classList.add('hidden');
   $('recoveryPanel').classList.add('hidden');
   $('newPasswordPanel').classList.add('hidden');
@@ -463,6 +491,8 @@ function showApp(user,role,fullName=""){
 
   document.querySelector('[data-tab="list"]').click();
   loadAll();
+  loadMyProfile();
+  if(role==='admin')loadPendingProfileRequests();
 }
 
 async function checkSession(){
@@ -470,7 +500,7 @@ async function checkSession(){
   if(!session)return;
 
   const {data,error}=await db.from('profiles')
-    .select('role,full_name')
+    .select('role,full_name,must_change_password')
     .eq('id',session.user.id)
     .single();
 
@@ -479,7 +509,7 @@ async function checkSession(){
     return;
   }
 
-  showApp(session.user,data.role,data.full_name);
+  showApp(session.user,data.role,data.full_name,!!data.must_change_password);
 }
 
 $('loginForm').addEventListener('submit',async e=>{
@@ -507,7 +537,7 @@ $('loginForm').addEventListener('submit',async e=>{
     return;
   }
 
-  showApp(data.user,p.data.role,p.data.full_name);
+  showApp(data.user,p.data.role,p.data.full_name,!!p.data.must_change_password);
 });
 
 $('logout').onclick=async()=>{
@@ -1154,6 +1184,80 @@ window.deleteUser=async function(id){
   }
 };
 
+async function loadMyProfile(){
+  const {data,error}=await db.from('profiles').select('full_name,mobile_number,address,avatar_url').eq('id',currentUser.id).single();
+  if(error){msg('selfProfileMessage',error.message);return;}
+  $('selfProfileName').value=data.full_name||'';
+  $('selfProfileMobile').value=data.mobile_number||'';
+  $('selfProfileAddress').value=data.address||'';
+  $('selfProfilePhotoPreview').src=data.avatar_url||'';
+  const {data:requests}=await db.from('profile_change_requests').select('id,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);
+  $('myProfileRequests').innerHTML=(requests||[]).map(req=>`<article class="user-card"><strong>${esc(req.status.toUpperCase())}</strong><div class="user-created">${new Date(req.created_at).toLocaleString()}</div></article>`).join('')||'<p class="muted">এখনও কোনো অনুরোধ জমা হয়নি।</p>';
+}
+
+$('selfProfilePhoto').addEventListener('change',()=>{
+  const file=$('selfProfilePhoto').files[0];
+  if(file)$('selfProfilePhotoPreview').src=URL.createObjectURL(file);
+});
+
+$('selfProfileForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('submitProfileRequest');button.disabled=true;
+  try{
+    let avatarUrl=null;
+    const photo=$('selfProfilePhoto').files[0];
+    if(photo){
+      if(!['image/jpeg','image/png','image/webp'].includes(photo.type))throw new Error('শুধু JPG, PNG বা WEBP ছবি গ্রহণযোগ্য।');
+      if(photo.size>5*1024*1024)throw new Error('Profile photo সর্বোচ্চ 5 MB হতে পারবে।');
+      const ext=photo.type==='image/png'?'png':photo.type==='image/webp'?'webp':'jpg';
+      const path=currentUser.id+'/request-'+Date.now()+'.'+ext;
+      const {error:uploadError}=await db.storage.from('profile-photos').upload(path,photo,{contentType:photo.type,upsert:false});
+      if(uploadError)throw uploadError;
+      avatarUrl=db.storage.from('profile-photos').getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await db.from('profile_change_requests').insert({
+      user_id:currentUser.id,
+      requested_full_name:$('selfProfileName').value.trim(),
+      requested_mobile_number:$('selfProfileMobile').value.trim()||null,
+      requested_address:$('selfProfileAddress').value.trim()||null,
+      requested_avatar_url:avatarUrl
+    });
+    if(error)throw error;
+    msg('selfProfileMessage','অনুরোধ Admin-এর কাছে পাঠানো হয়েছে। অনুমোদনের অপেক্ষায় আছে।',true);
+    $('selfProfilePhoto').value='';
+    await loadMyProfile();
+    if(currentRole==='admin')await loadPendingProfileRequests();
+  }catch(error){msg('selfProfileMessage',error.message||String(error));}
+  finally{button.disabled=false;}
+});
+
+async function loadPendingProfileRequests(){
+  if(currentRole!=='admin')return;
+  const {data,error}=await db.from('profile_change_requests').select('*').eq('status','pending').order('created_at',{ascending:true});
+  if(error){$('pendingProfileRequests').innerHTML='<p class="error">'+esc(error.message)+'</p>';return;}
+  const requests=data||[];
+  $('pendingProfileRequests').innerHTML=requests.map(req=>{
+    const user=cachedUsers.find(x=>x.id===req.user_id);
+    return `<article class="user-card">
+      <h3>${esc(user?.full_name||user?.email||req.user_id)}</h3>
+      <div class="user-profile-details">
+        <span><strong>Name:</strong> ${esc(req.requested_full_name||'—')}</span>
+        <span><strong>Mobile:</strong> ${esc(req.requested_mobile_number||'—')}</span>
+        <span class="wide"><strong>Address:</strong> ${esc(req.requested_address||'—')}</span>
+      </div>
+      ${req.requested_avatar_url?'<img class="profile-photo-preview" src="'+esc(req.requested_avatar_url)+'" alt="Requested profile photo">':''}
+      <div class="user-actions"><button onclick="reviewProfileRequest('${req.id}',true)">Approve</button><button class="danger" onclick="reviewProfileRequest('${req.id}',false)">Reject</button></div>
+    </article>`;
+  }).join('')||'<div class="user-empty">কোনো Pending Request নেই।</div>';
+}
+window.reviewProfileRequest=async(id,approve)=>{
+  if(currentRole!=='admin')return;
+  const {error}=await db.rpc('review_profile_change',{p_request_id:id,p_approve:approve});
+  if(error){alert(error.message);return;}
+  await loadPendingProfileRequests();await loadUsers();
+};
+$('refreshProfileRequests').addEventListener('click',loadPendingProfileRequests);
+
 $('editUserPhoto').addEventListener('change',()=>{
   const file=$('editUserPhoto').files[0];
   if(file)$('editUserPhotoPreview').src=URL.createObjectURL(file);
@@ -1337,10 +1441,23 @@ $('newPasswordForm').addEventListener('submit',async e=>{
     return;
   }
 
+  const {data:{user}}=await db.auth.getUser();
+  if(user){
+    const {error:flagError}=await db.rpc('complete_first_password_change');
+    if(flagError){
+      msg('newPasswordMsg','Password পরিবর্তিত হয়েছে, কিন্তু Account সক্রিয় করা যায়নি: '+flagError.message);
+      return;
+    }
+    const {data:profile,error:profileError}=await db.from('profiles')
+      .select('role,full_name,must_change_password').eq('id',user.id).single();
+    if(profileError){msg('newPasswordMsg',profileError.message);return;}
+    $('newPasswordPanel').classList.add('hidden');
+    showApp(user,profile.role,profile.full_name,false);
+    return;
+  }
   $('newPasswordPanel').classList.add('hidden');
   $('loginPanel').classList.remove('hidden');
   $('password').value='';
-
   msg('loginMsg','নতুন Password সফলভাবে সেট হয়েছে। এখন Login করুন।',true);
 });
 
