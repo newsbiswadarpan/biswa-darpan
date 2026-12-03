@@ -392,6 +392,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
         <div class="user-stat"><span>Total Users</span><strong id="userCountAll">0</strong></div>
         <div class="user-stat admin"><span>Admin</span><strong id="userCountAdmin">0</strong></div>
         <div class="user-stat editor"><span>Editors</span><strong id="userCountEditor">0</strong></div>
+      <div class="user-stat editor"><span>সম্পাদকs</span><strong id="userCountManagingEditor">0</strong></div>
         <div class="user-stat reporter"><span>Reporters</span><strong id="userCountReporter">0</strong></div>
       </div>
       <div class="create-user-panel">
@@ -725,9 +726,9 @@ function renderNews(rows){
       <div class="actions">
         ${(['admin','editor','managing_editor'].includes(currentRole)||(currentRole==='reporter'&&n.author_id===currentUser.id&&['draft','rejected'].includes(n.status)))?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
         ${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}
-        ${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
+        ${['admin','editor','managing_editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
         ${['admin','managing_editor'].includes(currentRole)&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
-        ${['admin','editor'].includes(currentRole)&&n.status==='published'?`<button onclick="publishToFacebook('${esc(n.id)}')">Facebook-এ পোস্ট</button>`:''}
+        ${['admin','editor','managing_editor'].includes(currentRole)&&n.status==='published'?`<button onclick="publishToFacebook('${esc(n.id)}')">Facebook-এ পোস্ট</button>`:''}
         ${canDelete?`<button class="danger" onclick="deleteStory('${esc(n.id)}')">Delete</button>`:''}
       </div>
     </article>`;
