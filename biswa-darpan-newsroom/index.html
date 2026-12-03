@@ -1013,7 +1013,16 @@ window.publishToFacebook=async function(newsId){
     if(!data||!data.success)throw new Error(data?.error||'Facebook পোস্ট করা যায়নি।');
     alert(data.already_posted?'এই খবরটি আগেই Facebook-এ পোস্ট করা হয়েছে।':'Facebook-এ সফলভাবে পোস্ট হয়েছে।');
   }catch(error){
-    alert('Facebook পোস্ট ব্যর্থ: '+(error.message||String(error)));
+    let detail=error.message||String(error);
+    try{
+      if(error.context&&typeof error.context.clone==='function'){
+        const response=error.context.clone();
+        const payload=await response.json();
+        detail=payload.error||payload.message||detail;
+        if(payload.detail)detail+=' ('+payload.detail+')';
+      }
+    }catch(_){}
+    alert('Facebook পোস্ট ব্যর্থ: '+detail);
   }
 };
 
