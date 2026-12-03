@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: story, error: storyError } = await db
       .from("news")
-      .select("id, headline_bn, headline_en, body_bn, body_en, status, deleted_at, is_breaking")
+      .select("id, headline_bn, headline_en, body_bn, body_en, status, deleted_at, is_breaking, cover_image, video_url")
       .eq("id", newsId)
       .single();
 
@@ -111,8 +111,29 @@ Deno.serve(async (req: Request) => {
     let graphResponse: Response;
     let graphResult: Record<string, unknown>;
     try {
-      const params = new URLSearchParams({ message, access_token: pageToken });
-      graphResponse = await fetch(`https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/feed`, {
+      const coverImage = typeof story.cover_image === "string" ? story.cover_image.trim() : "";
+      const videoUrl = typeof story.video_url === "string" ? story.video_url.trim() : "";
+      const isVideo = Boolean(videoUrl);
+      const endpoint = isVideo
+        ? `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/videos`
+        : coverImage
+          ? `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/photos`
+          : `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/feed`;
+
+      const params = new URLSearchParams({ access_token: pageToken });
+      if (isVideo) {
+        params.set("file_url", videoUrl);
+        params.set("title", headline.slice(0, 255));
+        params.set("description", message);
+      } else if (coverImage) {
+        params.set("url", coverImage);
+        params.set("caption", message);
+        params.set("published", "true");
+      } else {
+        params.set("message", message);
+      }
+
+      graphResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: params,
