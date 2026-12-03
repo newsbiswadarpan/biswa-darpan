@@ -971,6 +971,7 @@ async function uploadGalleryPhotos(){
       uploaded++;
     }
     $('galleryFiles').value='';
+    await logActivity('media_uploaded','news',newsId,uploaded+'টি Gallery Photo Upload করেছেন',{media_type:'gallery',count:uploaded});
     msg('galleryMsg',uploaded+'টি ছবি Gallery-তে যোগ হয়েছে।',true);
     await loadNewsGallery(newsId);
   }catch(error){
@@ -1241,6 +1242,7 @@ $('editUserForm').addEventListener('submit',async e=>{
     if(error)throw error;
     if(!data||!data.success)throw new Error(data?.error||'User update failed.');
 
+    await logActivity('user_updated','user',id,'একটি User Account-এর তথ্য/Role Update করেছেন',{role:payload.role,email:payload.email});
     let avatarUrl=cachedUsers.find(item=>item.id===id)?.avatar_url||null;
     const photo=$('editUserPhoto').files[0];
     if(photo){
@@ -1305,6 +1307,7 @@ window.deleteUser=async function(id){
     if(error)throw error;
     if(!data||!data.success)throw new Error(data?.error||'User delete failed.');
 
+    await logActivity('user_deleted','user',id,'একটি User Account Delete করেছেন',{email:label});
     alert('User Delete হয়েছে।');
     $('editUserPanel').classList.add('hidden');
     await loadUsers();
