@@ -44,7 +44,7 @@ as $$
 declare
   v_profile public.profiles%rowtype;
 begin
-  if auth.uid() is null or new.user_id <> auth.uid() then
+  if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Activity log must belong to the signed-in user';
   end if;
 
@@ -142,5 +142,5 @@ create trigger news_activity_audit
 after insert or update or delete on public.news
 for each row execute function public.audit_news_activity();
 
-grant select, insert on public.activity_logs to authenticated;
+revoke all on public.activity_logs from anon, authenticated;\ngrant select, insert on public.activity_logs to authenticated;
 grant usage, select on sequence public.activity_logs_id_seq to authenticated;
