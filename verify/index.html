@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biswa Darpan | ID Verification</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f2f6fa;color:#182230;font-family:system-ui,"Noto Sans Bengali",sans-serif}.card{width:min(100%,480px);background:#fff;border:1px solid #dce5ed;border-radius:18px;padding:28px;box-shadow:0 12px 35px #102b4614;text-align:center}.brand{font-size:24px;font-weight:900;color:#102b46}.sub{font-size:11px;letter-spacing:2px;color:#64748b}.mark{width:70px;height:70px;border-radius:50%;margin:24px auto 12px;display:grid;place-items:center;font-size:34px;background:#e4f7ed;color:#16834b}.invalid{background:#fde8e8;color:#b42318}.status{font-size:20px;font-weight:850}.details{margin:22px 0;text-align:left;border:1px solid #e5ebf1;border-radius:12px;padding:15px;line-height:2}.details span{color:#64748b}.code{font-weight:850;color:#102b46;letter-spacing:1px}.note{font-size:12px;color:#64748b;line-height:1.6}
+</style></head>
+<body><main class="card">
+<div class="brand">বিশ্বদর্পণ</div><div class="sub">BISWA DARPAN · NEWSROOM</div>
+<div id="mark" class="mark">…</div><div id="status" class="status">পরিচয় যাচাই করা হচ্ছে</div>
+<div id="details" class="details" hidden></div>
+<p class="note">এই পেজটি Biswa Darpan Newsroom-এর Digital ID যাচাইয়ের জন্য। পরিচয়পত্রের তথ্য পরিবর্তন বা সন্দেহ হলে Newsroom Admin-এর সঙ্গে যোগাযোগ করুন।</p>
+</main>
+<script>
+const SUPABASE_URL='https://orjhlmoodlerlujwtqvz.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_n6VgkxI00FwQ4ph7Xe56OQ_NwVSUw6Y';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+(async()=>{
+ const code=new URLSearchParams(location.search).get('id');
+ const mark=document.getElementById('mark'),status=document.getElementById('status'),details=document.getElementById('details');
+ if(!code){mark.textContent='!';mark.classList.add('invalid');status.textContent='ID নম্বর পাওয়া যায়নি';return;}
+ try{
+  const {data,error}=await db.rpc('verify_biswa_darpan_user',{p_user_code:code});
+  if(error)throw error;
+  const person=data&&data[0];
+  if(!person||!person.verified){mark.textContent='×';mark.classList.add('invalid');status.textContent='এই ID যাচাই করা যায়নি';return;}
+  mark.textContent='✓';status.textContent='পরিচয়পত্রটি বৈধ';
+  const role=String(person.role||'Member').toUpperCase();
+  details.hidden=false;
+  details.innerHTML='<div><span>ID Number:</span> <strong class="code"></strong></div><div><span>Name:</span> <strong class="name"></strong></div><div><span>Role:</span> <strong class="role"></strong></div>';
+  details.querySelector('.code').textContent=person.public_user_code;
+  details.querySelector('.name').textContent=person.full_name||'Biswa Darpan Member';
+  details.querySelector('.role').textContent=role;
+ }catch(e){mark.textContent='!';mark.classList.add('invalid');status.textContent='যাচাই করা যাচ্ছে না';}
+})();
+</script></body></html>
