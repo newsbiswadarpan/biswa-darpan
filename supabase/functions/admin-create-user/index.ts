@@ -58,6 +58,7 @@ Deno.serve(async (req) => {
       full_name: full_name.trim(),
       role,
       must_change_password: true,
+      must_change_password_since: new Date().toISOString(),
     }, { onConflict: "id" });
 
     if (saveProfileError) {
