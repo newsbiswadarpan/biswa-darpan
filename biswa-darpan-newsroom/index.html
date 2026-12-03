@@ -329,11 +329,11 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
         <div class="row between"><div><h3 style="margin:0;color:var(--navy)">আমার Digital ID Card</h3><p class="muted" style="font-size:12px;margin:4px 0">Biswa Darpan Newsroom পরিচয়পত্র</p></div><span class="pill approved">DIGITAL ID</span></div>
         <div id="digitalIdCard" class="id-card">
           <div class="id-card-head"><img id="idCardLogo" class="id-card-logo" alt="Biswa Darpan Logo"><div class="id-card-brand">বিশ্বদর্পণ<small>BISWA DARPAN · NEWSROOM</small></div><div class="id-card-label">OFFICIAL<br>IDENTITY CARD</div></div>
-          <div class="id-card-body"><img id="idCardPhoto" class="id-card-photo" alt="User photo"><div class="id-card-info"><div id="idCardName" class="id-card-name">Loading...</div><span id="idCardRole" class="id-card-role"></span><div class="id-card-line"><strong>User ID:</strong> <span id="idCardUserId"></span></div><div class="id-card-line"><strong>Mobile:</strong> <span id="idCardMobile"></span></div><div class="id-card-line"><strong>Email:</strong> <span id="idCardEmail"></span></div></div><div id="idCardQr" class="id-card-qr" aria-label="QR code"></div></div>
+          <div class="id-card-body"><img id="idCardPhoto" class="id-card-photo" alt="User photo"><div class="id-card-info"><div id="idCardName" class="id-card-name">Loading...</div><span id="idCardRole" class="id-card-role"></span><div class="id-card-line"><strong>Staff ID:</strong> <span id="idCardPublicCode"></span></div><div class="id-card-line"><strong>Account ID:</strong> <span id="idCardUserId"></span></div><div class="id-card-line"><strong>Mobile:</strong> <span id="idCardMobile"></span></div><div class="id-card-line"><strong>Email:</strong> <span id="idCardEmail"></span></div></div><div id="idCardQr" class="id-card-qr" aria-label="QR code"></div></div>
           <div class="id-card-footer"><span>AUTHORIZED NEWSROOM MEMBER</span><span id="idCardIssued"></span></div>
         </div>
         <div class="id-card-actions"><button type="button" id="downloadIdCard">⬇ Download ID Card</button><button type="button" class="secondary" id="printIdCard">Print ID Card</button></div>
-        <p class="muted" style="font-size:11px;text-align:center;margin:10px 0 0">QR Code-এ পরিচয়পত্রের নাম, Role ও User ID থাকবে। এটি নিজে থেকে অনলাইন যাচাইকরণ নয়।</p>
+        <p class="muted" style="font-size:11px;text-align:center;margin:10px 0 0">QR Code Scan করলে অনলাইনে Staff ID, নাম ও Role যাচাই করা যাবে।</p>
       </div>
       <form id="selfProfileForm" class="create-user-panel">
         <label>Full Name</label><input id="selfProfileName" required>
@@ -1221,6 +1221,7 @@ async function renderDigitalIdCard(profile){
   $('idCardName').textContent=profile.full_name||currentUser.email||'Biswa Darpan Member';
   $('idCardRole').textContent=String(currentRole||'member').toUpperCase();
   $('idCardUserId').textContent=currentUser.id;
+  $('idCardPublicCode').textContent=profile.public_user_code||'Assigning...';
   $('idCardMobile').textContent=profile.mobile_number||'Not added';
   $('idCardEmail').textContent=currentUser.email||'—';
   $('idCardPhoto').src=profile.avatar_url||'';
@@ -1231,7 +1232,7 @@ async function renderDigitalIdCard(profile){
   $('idCardLogo').style.display=settings?.logo_url?'block':'none';
   const qr=$('idCardQr');qr.innerHTML='';
   if(typeof QRCode!=='undefined'){
-    new QRCode(qr,{text:JSON.stringify({brand:'Biswa Darpan',user_id:currentUser.id,name:profile.full_name||'',role:currentRole||'',email:currentUser.email||''}),width:76,height:76,colorDark:'#102b46',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    new QRCode(qr,{text:window.location.origin+'/verify/?id='+encodeURIComponent(profile.public_user_code||''),width:76,height:76,colorDark:'#102b46',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
   }else{qr.textContent='QR unavailable';}
 }
 $('downloadIdCard').addEventListener('click',async()=>{
@@ -1246,7 +1247,7 @@ $('downloadIdCard').addEventListener('click',async()=>{
 $('printIdCard').addEventListener('click',()=>window.print());
 
 async function loadMyProfile(){
-  const {data,error}=await db.from('profiles').select('id,full_name,mobile_number,address,avatar_url').eq('id',currentUser.id).single();
+  const {data,error}=await db.from('profiles').select('id,full_name,mobile_number,address,avatar_url,public_user_code').eq('id',currentUser.id).single();
   if(error){msg('selfProfileMessage',error.message);return;}
   renderDigitalIdCard(data);
   $('selfProfileName').value=data.full_name||'';
