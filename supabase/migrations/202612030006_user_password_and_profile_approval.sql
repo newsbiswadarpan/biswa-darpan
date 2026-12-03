@@ -55,3 +55,91 @@ with check (
 
 grant select, insert, update on public.profile_change_requests to authenticated;
 grant select, update on public.profiles to authenticated;
+
+
+-- A user can clear only their own first-login password flag after changing it.
+create or replace function public.complete_first_password_change()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.profiles
+  set must_change_password = false
+  where id = auth.uid();
+end;
+$$;
+grant execute on function public.complete_first_password_change() to authenticated;
+
+-- Profile change approval is performed atomically by this function.
+create or replace function public.review_profile_change(p_request_id uuid, p_approve boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  req public.profile_change_requests%rowtype;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  ) then
+    raise exception 'Only Admin can review profile changes';
+  end if;
+
+  select * into req
+  from public.profile_change_requests
+  where id = p_request_id and status = 'pending'
+  for update;
+
+  if not found then raise exception 'Pending request not found'; end if;
+
+  if p_approve then
+    update public.profiles
+    set full_name = coalesce(req.requested_full_name, full_name),
+        mobile_number = coalesce(req.requested_mobile_number, mobile_number),
+        address = coalesce(req.requested_address, address),
+        avatar_url = coalesce(req.requested_avatar_url, avatar_url)
+    where id = req.user_id;
+  end if;
+
+  update public.profile_change_requests
+  set status = case when p_approve then 'approved' else 'rejected' end,
+      reviewed_by = auth.uid(),
+      reviewed_at = now()
+  where id = p_request_id;
+end;
+$$;
+grant execute on function public.review_profile_change(uuid, boolean) to authenticated;
+
+-- Let users upload only into their own UUID folder; Admins may upload for team members.
+drop policy if exists "profile_photos_owner_or_admin_insert" on storage.objects;
+create policy "profile_photos_owner_or_admin_insert"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'profile-photos'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  )
+);
+
+drop policy if exists "profile_photos_owner_or_admin_update" on storage.objects;
+create policy "profile_photos_owner_or_admin_update"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'profile-photos'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  )
+)
+with check (
+  bucket_id = 'profile-photos'
+  and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+  )
+);
