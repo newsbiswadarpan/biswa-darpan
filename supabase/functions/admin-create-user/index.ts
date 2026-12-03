@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       typeof full_name !== "string" || !full_name.trim() ||
       typeof email !== "string" || !email.trim() ||
       typeof password !== "string" || password.length < 8 ||
-      !["reporter", "editor"].includes(role)
+      !["reporter", "editor", "managing_editor"].includes(role)
     ) {
       return respond({ error: "Valid name, email, password (minimum 8 characters), and role are required" }, 400);
     }
