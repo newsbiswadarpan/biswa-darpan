@@ -580,7 +580,10 @@ function showApp(user,role,fullName="",mustChangePassword=false){
   document.querySelector('[data-tab="list"]').click();
   loadAll();
   loadMyProfile();
-  if(role==='admin')loadPendingProfileRequests();
+  if(role==='admin'){
+    loadUsers();
+    loadPendingProfileRequests();
+  }
 }
 
 async function checkSession(){
@@ -625,6 +628,10 @@ $('loginForm').addEventListener('submit',async e=>{
     return;
   }
 
+  currentUser=data.user;
+  currentRole=p.data.role;
+  currentProfileName=p.data.full_name||data.user.email||'Reporter';
+  await logActivity('login','auth',data.user.id,'Newsroom-এ Login করেছেন',{email:data.user.email||null});
   showApp(data.user,p.data.role,p.data.full_name,!!p.data.must_change_password);
 });
 
