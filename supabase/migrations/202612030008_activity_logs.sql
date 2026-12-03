@@ -83,11 +83,16 @@ declare
 begin
   v_actor := auth.uid();
   if v_actor is null then
-    v_actor := coalesce(
-      nullif(to_jsonb(new)->>'updated_by','')::uuid,
-      nullif(to_jsonb(new)->>'author_id','')::uuid,
-      nullif(to_jsonb(old)->>'author_id','')::uuid
-    );
+    if tg_op = 'INSERT' then
+      v_actor := nullif(to_jsonb(new)->>'author_id','')::uuid;
+    elsif tg_op = 'UPDATE' then
+      v_actor := coalesce(
+        nullif(to_jsonb(new)->>'updated_by','')::uuid,
+        nullif(to_jsonb(new)->>'author_id','')::uuid
+      );
+    elsif tg_op = 'DELETE' then
+      v_actor := nullif(to_jsonb(old)->>'author_id','')::uuid;
+    end if;
   end if;
 
   select * into v_profile from public.profiles where id = v_actor;
