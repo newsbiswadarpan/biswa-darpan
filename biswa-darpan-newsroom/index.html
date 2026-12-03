@@ -219,6 +219,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
       <button data-tab="compose"><span class="nav-icon">✎</span>Write News</button>
       <button data-tab="trash" id="trashTabButton" class="hidden"><span class="nav-icon">▧</span>Trash</button>
       <button data-tab="users" id="usersTabButton" class="hidden"><span class="nav-icon">♙</span>User Management</button>
+      <button data-tab="activityLogs" id="activityLogsTabButton" class="hidden"><span class="nav-icon">☷</span>Workflow Logs</button>
       <button data-tab="profile" id="profileTabButton"><span class="nav-icon">◎</span>My Profile</button>
       <button data-tab="branding" id="brandingTabButton" class="hidden"><span class="nav-icon">▣</span>Website Branding</button>
     </nav>
@@ -361,6 +362,25 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
       <p id="brandingMessage"></p>
     </section>
 
+    <section id="activityLogsTab" class="panel hidden">
+      <div class="row between">
+        <div><h2 class="section-title">Workflow Logs / Activity History</h2><p class="muted">সব User-এর কাজের সময়, নাম, Role ও বিবরণ</p></div>
+        <button type="button" class="secondary" id="refreshActivityLogs">↻ Refresh Logs</button>
+      </div>
+      <div class="two" style="margin:14px 0">
+        <div><label>User Filter</label><select id="activityUserFilter"><option value="all">সব User</option></select></div>
+        <div><label>Activity Filter</label><select id="activityActionFilter">
+          <option value="all">সব কাজ</option><option value="news_created">News Created</option>
+          <option value="news_updated">News Edited</option><option value="news_status_changed">Status Changed</option>
+          <option value="news_soft_deleted">News Deleted</option><option value="news_restored">News Restored</option>
+          <option value="facebook_published">Facebook Published</option><option value="media_uploaded">Media Uploaded</option>
+          <option value="user_created">User Created</option><option value="profile_change_requested">Profile Request</option>
+          <option value="profile_request_reviewed">Profile Reviewed</option><option value="login">Login</option><option value="logout">Logout</option>
+        </select></div>
+      </div>
+      <p id="activityLogsMessage" class="muted"></p><div id="activityLogsList"></div>
+    </section>
+
     <!-- USER MANAGEMENT -->
     <section id="usersTab" class="panel hidden">
       <div class="user-dashboard-head">
@@ -458,6 +478,40 @@ $('menuToggle').addEventListener('click',()=>{
 });
 $('backdrop').addEventListener('click',closeMobileMenu);
 
+
+/* Activity logging: RLS restricts complete log viewing to Admin. */
+async function logActivity(action,entityType='system',entityId=null,description='',metadata={}){
+  if(!currentUser?.id)return;
+  const {error}=await db.from('activity_logs').insert({
+    user_id:currentUser.id,action,entity_type:entityType,
+    entity_id:entityId?String(entityId):null,description,
+    metadata:metadata&&typeof metadata==='object'?metadata:{}
+  });
+  if(error)console.warn('Activity log could not be saved:',error.message);
+}
+async function loadActivityLogs(){
+  if(currentRole!=='admin')return;
+  const box=$('activityLogsList');box.innerHTML='<p class="muted">Activity history loading...</p>';
+  let query=db.from('activity_logs').select('id,user_id,actor_name,actor_role,action,entity_type,entity_id,description,metadata,created_at').order('created_at',{ascending:false}).limit(300);
+  const uf=$('activityUserFilter').value,af=$('activityActionFilter').value;
+  if(uf!=='all')query=query.eq('user_id',uf);
+  if(af!=='all')query=query.eq('action',af);
+  const {data,error}=await query;
+  if(error){box.innerHTML='<p class="error">Logs load error: '+esc(error.message)+'</p>';return;}
+  const rows=data||[];$('activityLogsMessage').textContent=rows.length+'টি কার্যকলাপ দেখানো হচ্ছে (সর্বশেষ ৩০০টি)।';
+  if(!rows.length){box.innerHTML='<p class="muted">এই Filter-এ কোনো কার্যকলাপ পাওয়া যায়নি।</p>';return;}
+  box.innerHTML=rows.map(log=>`<article class="user-card">
+    <div class="row between" style="align-items:flex-start"><div><strong>${esc(log.actor_name||'Unknown User')}</strong>
+    <span class="user-role ${esc(log.actor_role||'')}" style="margin-left:6px">${esc(String(log.actor_role||'').toUpperCase())}</span></div>
+    <span class="muted" style="font-size:12px">${new Date(log.created_at).toLocaleString()}</span></div>
+    <div style="margin-top:9px;font-weight:650">${esc(log.description||log.action)}</div>
+    <div class="muted" style="font-size:12px;margin-top:5px">Action: ${esc(log.action)} · ${esc(log.entity_type)} ${log.entity_id?'#'+esc(log.entity_id):''}</div>
+  </article>`).join('');
+}
+$('refreshActivityLogs').addEventListener('click',loadActivityLogs);
+$('activityUserFilter').addEventListener('change',loadActivityLogs);
+$('activityActionFilter').addEventListener('change',loadActivityLogs);
+
 /* CREATE USER */
 $('createUserForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -483,6 +537,7 @@ $('createUserForm').addEventListener('submit',async e=>{
     if(error)throw error;
     if(!data||!data.success)throw new Error(data?.error||'User creation failed.');
 
+    await logActivity('user_created','user',data.user?.id||null,'নতুন User Account তৈরি করেছেন',{role:$('newUserRole').value,email:$('newUserEmail').value.trim()});
     msg('createUserMsg','User created successfully!',true);
     $('createUserForm').reset();
     await loadUsers();
@@ -520,6 +575,7 @@ function showApp(user,role,fullName="",mustChangePassword=false){
   $('usersTabButton').classList.toggle('hidden',role!=='admin');
   $('brandingTabButton').classList.toggle('hidden',role!=='admin');
   $('trashTabButton').classList.toggle('hidden',role!=='admin');
+  $('activityLogsTabButton').classList.toggle('hidden',role!=='admin');
 
   document.querySelector('[data-tab="list"]').click();
   loadAll();
@@ -573,6 +629,7 @@ $('loginForm').addEventListener('submit',async e=>{
 });
 
 $('logout').onclick=async()=>{
+  await logActivity('logout','auth',currentUser?.id,'Newsroom থেকে Logout করেছেন');
   await db.auth.signOut();
   location.reload();
 };
@@ -842,6 +899,7 @@ window.uploadNewsMedia=async function(kind){
     return;
   }
 
+  await logActivity('media_uploaded','news',newsId,isPhoto?'সংবাদের Cover Photo Upload করেছেন':'সংবাদের Video Upload করেছেন',{media_type:kind});
   if(isPhoto)$('coverImage').value=publicUrl;
   else $('videoUrl').value=publicUrl;
 
@@ -1011,6 +1069,7 @@ window.publishToFacebook=async function(newsId){
     const {data,error}=await db.functions.invoke('facebook-publish',{body:{news_id:newsId}});
     if(error)throw error;
     if(!data||!data.success)throw new Error(data?.error||'Facebook পোস্ট করা যায়নি।');
+    if(!data.already_posted)await logActivity('facebook_published','news',newsId,'Facebook Page-এ খবর প্রকাশ করেছেন');
     alert(data.already_posted?'এই খবরটি আগেই Facebook-এ পোস্ট করা হয়েছে।':'Facebook-এ সফলভাবে পোস্ট হয়েছে।');
   }catch(error){
     let detail=error.message||String(error);
@@ -1061,6 +1120,12 @@ async function loadUsers(){
       cachedUsers=cachedUsers.map(user=>({...user,...(byId.get(user.id)||{})}));
     }
     renderUsers();
+    const filter=$('activityUserFilter');
+    if(filter){
+      const selected=filter.value;
+      filter.innerHTML='<option value="all">সব User</option>'+cachedUsers.map(user=>'<option value="'+esc(user.id)+'">'+esc(user.full_name||user.email||user.id)+'</option>').join('');
+      filter.value=selected;
+    }
   }catch(error){
     $('usersList').innerHTML=
       '<p class="error">User load error: '+esc(error.message||String(error))+'</p>';
@@ -1334,6 +1399,7 @@ $('selfProfileForm').addEventListener('submit',async e=>{
       requested_avatar_url:avatarUrl
     });
     if(error)throw error;
+    await logActivity('profile_change_requested','profile',currentUser.id,'নিজের Profile পরিবর্তনের অনুরোধ পাঠিয়েছেন');
     msg('selfProfileMessage','অনুরোধ Admin-এর কাছে পাঠানো হয়েছে। অনুমোদনের অপেক্ষায় আছে।',true);
     $('selfProfilePhoto').value='';
     await loadMyProfile();
@@ -1365,6 +1431,7 @@ window.reviewProfileRequest=async(id,approve)=>{
   if(currentRole!=='admin')return;
   const {error}=await db.rpc('review_profile_change',{p_request_id:id,p_approve:approve});
   if(error){alert(error.message);return;}
+  await logActivity('profile_request_reviewed','profile_request',id,approve?'Profile পরিবর্তনের অনুরোধ অনুমোদন করেছেন':'Profile পরিবর্তনের অনুরোধ বাতিল করেছেন',{approved:approve});
   await loadPendingProfileRequests();await loadUsers();
 };
 $('refreshProfileRequests').addEventListener('click',loadPendingProfileRequests);
@@ -1434,6 +1501,7 @@ async function saveBranding(){
     if(error)throw error;
 
     await loadBranding();
+    await logActivity('branding_updated','website_settings','main','Website Logo/Banner পরিবর্তন করেছেন',{logo_updated:!!logo,banner_updated:!!banner});
     msg('brandingMessage','Branding saved successfully.',true);
 
   }catch(error){
@@ -1463,18 +1531,20 @@ document.querySelectorAll('[data-tab]').forEach(button=>{
     if(tab==='users'&&currentRole!=='admin')return;
     if(tab==='branding'&&currentRole!=='admin')return;
     if(tab==='trash'&&currentRole!=='admin')return;
+    if(tab==='activityLogs'&&currentRole!=='admin')return;
 
     document.querySelectorAll('[data-tab]').forEach(btn=>{
       btn.classList.toggle('active',btn===button);
     });
 
-    ['list','compose','users','branding','trash','profile'].forEach(name=>{
+    ['list','compose','users','branding','trash','profile','activityLogs'].forEach(name=>{
       $(name+'Tab').classList.toggle('hidden',tab!==name);
     });
 
     if(tab==='trash')loadTrash();
     if(tab==='branding')loadBranding();
     if(tab==='users')loadUsers();
+    if(tab==='activityLogs')loadActivityLogs();
     if(tab==='profile')loadMyProfile();
 
     if(tab==='compose'&&!$('newsId').value)resetForm();
