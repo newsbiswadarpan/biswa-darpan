@@ -1,7 +1,7 @@
 -- Biswa Darpan: Admin-visible newsroom activity audit log
 create table if not exists public.activity_logs (
   id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users(id) on delete set null,
+  user_id uuid references auth.users(id) on delete set null,
   actor_name text,
   actor_role text,
   action text not null,
