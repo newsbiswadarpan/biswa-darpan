@@ -82,7 +82,7 @@ textarea{min-height:125px;resize:vertical}
 .user-dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
 .user-dashboard-title{display:flex;align-items:center;gap:12px}
 .user-dashboard-icon{width:46px;height:46px;border-radius:14px;background:#e7f1fb;color:#1769aa;display:grid;place-items:center;font-size:23px}
-.user-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 22px}
+.user-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0 22px}
 .user-stat{padding:15px 17px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#fff,#f8fbff)}
 .user-stat span{display:block;color:var(--muted);font-size:12px;font-weight:700}
 .user-stat strong{display:block;color:var(--navy);font-size:26px;margin-top:5px}
@@ -103,7 +103,7 @@ textarea{min-height:125px;resize:vertical}
 .user-card-main{min-width:0;flex:1}.user-card h3{margin:0 0 5px;color:#18334d;font-size:16px;overflow-wrap:anywhere}
 .user-email{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .user-role{display:inline-flex;align-items:center;padding:5px 10px;border-radius:20px;background:#e8eef5;color:#17324d;font-size:10px;font-weight:850;letter-spacing:.45px}
-.user-role.admin{background:#f1eaff;color:#7045b5}.user-role.editor{background:#e5f2ff;color:#1769aa}.user-role.reporter{background:#e4f7ed;color:#16845a}
+.user-role.admin{background:#f1eaff;color:#7045b5}.user-role.editor{background:#e5f2ff;color:#1769aa}.user-role.managing_editor{background:#fff0dc;color:#96520b}.user-role.reporter{background:#e4f7ed;color:#16845a}
 .user-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;padding-top:12px;border-top:1px solid #edf1f5}
 .user-created{font-size:11px;color:var(--muted)}.user-actions{margin-top:0}
 .user-empty{padding:30px 15px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:var(--muted);background:#f8fafc}
@@ -1165,11 +1165,12 @@ function renderUsers(){
   $('usersList').innerHTML=visible.map(user=>{
     const isSelf=user.id===currentUser.id;
     const role=(user.role||'reporter').toLowerCase();
+    const roleLabel=role==='managing_editor'?'সম্পাদক':role.toUpperCase();
     const name=user.full_name||'Unnamed User';
     const initial=esc(name.trim().charAt(0).toUpperCase()||'U');
     const avatar=user.avatar_url?'<img class="user-avatar" src="'+esc(user.avatar_url)+'" alt="Profile photo">':'<div class="user-avatar">'+initial+'</div>';
     return `<article class="user-card">
-      <div class="user-card-top">${avatar}<div class="user-card-main"><h3>${esc(name)}</h3><div class="user-email">${esc(user.email||'Email unavailable')}</div></div><span class="user-role ${esc(role)}">${esc(role.toUpperCase())}</span></div>
+      <div class="user-card-top">${avatar}<div class="user-card-main"><h3>${esc(name)}</h3><div class="user-email">${esc(user.email||'Email unavailable')}</div></div><span class="user-role ${esc(role)}">${esc(roleLabel)}</span></div>
       <div class="user-profile-details">
         <span><strong>Mobile:</strong> ${esc(user.mobile_number||'Not added')}</span>
         <span class="wide"><strong>Address:</strong> ${esc(user.address||'Not added')}</span>
