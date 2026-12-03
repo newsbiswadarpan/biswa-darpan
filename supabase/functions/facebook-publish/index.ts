@@ -43,8 +43,8 @@ Deno.serve(async (req: Request) => {
       .eq("id", authData.user.id)
       .single();
 
-    if (profileError || !["admin", "editor"].includes(String(profile?.role ?? "").toLowerCase())) {
-      return json({ error: "Only Admin or Editor can publish to Facebook" }, 403);
+    if (profileError || !["admin", "editor", "managing_editor"].includes(String(profile?.role ?? "").toLowerCase())) {
+      return json({ error: "Only Admin, Editor, or Managing Editor can publish to Facebook" }, 403);
     }
 
     const body = await req.json().catch(() => ({}));
