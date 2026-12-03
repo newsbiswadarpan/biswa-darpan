@@ -659,6 +659,7 @@ function renderNews(rows){
         ${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
         ${currentRole==='admin'&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
+        ${['admin','editor'].includes(currentRole)&&n.status==='published'?`<button onclick="publishToFacebook('${esc(n.id)}')">Facebook-এ পোস্ট</button>`:''}
         ${canDelete?`<button class="danger" onclick="deleteStory('${esc(n.id)}')">Delete</button>`:''}
       </div>
     </article>`;
@@ -998,6 +999,22 @@ window.restoreStory=async id=>{
   alert('খবরটি সফলভাবে Restore হয়েছে।');
   await loadTrash();
   await loadNews();
+};
+
+window.publishToFacebook=async function(newsId){
+  if(!['admin','editor'].includes(currentRole)){
+    alert('শুধু Admin বা Editor Facebook-এ পোস্ট করতে পারবেন।');
+    return;
+  }
+  if(!confirm('এই প্রকাশিত খবরটি Biswa Darpan Facebook Page-এ পোস্ট করবেন?'))return;
+  try{
+    const {data,error}=await db.functions.invoke('facebook-publish',{body:{news_id:newsId}});
+    if(error)throw error;
+    if(!data||!data.success)throw new Error(data?.error||'Facebook পোস্ট করা যায়নি।');
+    alert(data.already_posted?'এই খবরটি আগেই Facebook-এ পোস্ট করা হয়েছে।':'Facebook-এ সফলভাবে পোস্ট হয়েছে।');
+  }catch(error){
+    alert('Facebook পোস্ট ব্যর্থ: '+(error.message||String(error)));
+  }
 };
 
 window.setStatus=async(id,status)=>{
