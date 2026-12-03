@@ -122,7 +122,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists prevent_managing_editor_news_deletion on public.news;
 create trigger prevent_managing_editor_news_deletion
