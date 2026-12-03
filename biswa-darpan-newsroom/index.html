@@ -372,7 +372,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
         <div><label>Activity Filter</label><select id="activityActionFilter">
           <option value="all">সব কাজ</option><option value="news_created">News Created</option>
           <option value="news_updated">News Edited</option><option value="news_status_changed">Status Changed</option>
-          <option value="news_soft_deleted">News Deleted</option><option value="news_restored">News Restored</option>
+          <option value="news_soft_deleted">News Moved to Trash</option><option value="news_deleted">News Permanently Deleted</option><option value="news_restored">News Restored</option>
           <option value="facebook_published">Facebook Published</option><option value="media_uploaded">Media Uploaded</option>
           <option value="user_created">User Created</option><option value="user_updated">User Updated</option><option value="user_deleted">User Deleted</option>
           <option value="profile_change_requested">Profile Request</option><option value="profile_request_reviewed">Profile Reviewed</option>
@@ -508,6 +508,7 @@ async function loadActivityLogs(){
     <span class="muted" style="font-size:12px">${new Date(log.created_at).toLocaleString()}</span></div>
     <div style="margin-top:9px;font-weight:650">${esc(log.description||log.action)}</div>
     <div class="muted" style="font-size:12px;margin-top:5px">Action: ${esc(log.action)} · ${esc(log.entity_type)} ${log.entity_id?'#'+esc(log.entity_id):''}</div>
+    ${log.metadata&&Object.keys(log.metadata).length?'<div class="muted" style="font-size:12px;margin-top:5px">Details: '+esc(JSON.stringify(log.metadata))+'</div>':''}
   </article>`).join('');
 }
 $('refreshActivityLogs').addEventListener('click',loadActivityLogs);
