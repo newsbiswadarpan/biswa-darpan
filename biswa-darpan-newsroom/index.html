@@ -400,14 +400,14 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
           <div><label>Full Name</label><input id="newUserName" type="text" placeholder="সম্পূর্ণ নাম" required></div>
           <div><label>Email Address</label><input id="newUserEmail" type="email" placeholder="name@example.com" required></div>
           <div><label>Password (Minimum 8 characters)</label><input id="newUserPassword" type="password" minlength="8" placeholder="কমপক্ষে ৮ অক্ষর" required></div>
-          <div><label>User Role</label><select id="newUserRole" required><option value="reporter">Reporter</option><option value="editor">Editor</option></select></div>
+          <div><label>User Role</label><select id="newUserRole" required><option value="reporter">Reporter</option><option value="editor">Editor</option><option value="managing_editor">সম্পাদক</option></select></div>
           <div class="wide"><button type="submit" id="createUserButton">Create User</button><p id="createUserMsg"></p></div>
         </div></form>
       </div>
       <div class="user-section-heading"><div><h3 style="margin:0;color:var(--navy)">Pending Profile Approvals</h3><p class="muted" style="margin:4px 0 0;font-size:12px">User-দের Profile Update অনুরোধ Review করুন</p></div><button type="button" class="secondary" id="refreshProfileRequests">↻ Refresh Requests</button></div>
       <div id="pendingProfileRequests" class="user-card-grid"></div>
       <div class="user-section-heading"><div><h3 style="margin:0;color:var(--navy)">Team Members</h3><p class="muted" style="margin:4px 0 0;font-size:12px">সব User-এর তালিকা ও Account পরিচালনা</p></div></div>
-      <div class="user-toolbar"><input id="userSearch" type="search" placeholder="নাম বা Email দিয়ে খুঁজুন..."><select id="userRoleFilter" aria-label="Filter by role"><option value="all">সব Role</option><option value="admin">Admin</option><option value="editor">Editor</option><option value="reporter">Reporter</option></select></div>
+      <div class="user-toolbar"><input id="userSearch" type="search" placeholder="নাম বা Email দিয়ে খুঁজুন..."><select id="userRoleFilter" aria-label="Filter by role"><option value="all">সব Role</option><option value="admin">Admin</option><option value="editor">Editor</option><option value="managing_editor">সম্পাদক</option><option value="reporter">Reporter</option></select></div>
       <div id="usersList" class="user-card-grid"><p class="muted">Users loading...</p></div>
       <div id="editUserPanel" class="user-form-box hidden">
         <div class="user-edit-heading"><h3 style="margin:0">Edit User Account</h3><span class="muted" style="font-size:12px">Profile & Access</span></div>
@@ -421,6 +421,7 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
           <select id="editUserRole">
             <option value="admin">Admin</option>
             <option value="editor">Editor</option>
+            <option value="managing_editor">সম্পাদক</option>
             <option value="reporter">Reporter</option>
           </select>
           <div class="two">
@@ -556,7 +557,7 @@ function showApp(user,role,fullName="",mustChangePassword=false){
   currentUser=user;
   currentRole=role;
   currentProfileName=fullName||user.email||"Reporter";
-  $("publishStory").classList.toggle("hidden",role!=="admin");
+  $("publishStory").classList.toggle("hidden",!["admin","managing_editor"].includes(role));
 
   if(mustChangePassword){
     $('loginPanel').classList.add('hidden');
@@ -573,7 +574,7 @@ function showApp(user,role,fullName="",mustChangePassword=false){
   $('appPanel').classList.remove('hidden');
   $('logout').classList.remove('hidden');
 
-  $('who').textContent=(user.email||'')+' · '+(role==='editor'?'সম্পাদক':String(role||'').toUpperCase());
+  $('who').textContent=(user.email||'')+' · '+(role==='managing_editor'?'সম্পাদক':String(role||'').toUpperCase());
 
   $('usersTabButton').classList.toggle('hidden',role!=='admin');
   $('brandingTabButton').classList.toggle('hidden',role!=='admin');
@@ -709,6 +710,7 @@ function renderNews(rows){
 
   $('newsList').innerHTML=filtered.map(n=>{
     const canDelete=currentRole==='admin'||
+      (currentRole==='editor'&&n.status!=='published')||
       (currentRole==='reporter'&&n.author_id===currentUser.id&&n.status!=='published');
 
     return `<article class="story">
@@ -721,10 +723,10 @@ function renderNews(rows){
         </div>
       </div>
       <div class="actions">
-        ${(['admin','editor'].includes(currentRole)||(currentRole==='reporter'&&n.author_id===currentUser.id&&['draft','rejected'].includes(n.status)))?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
+        ${(['admin','editor','managing_editor'].includes(currentRole)||(currentRole==='reporter'&&n.author_id===currentUser.id&&['draft','rejected'].includes(n.status)))?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
         ${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
-        ${['admin','editor'].includes(currentRole)&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
+        ${['admin','managing_editor'].includes(currentRole)&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='published'?`<button onclick="publishToFacebook('${esc(n.id)}')">Facebook-এ পোস্ট</button>`:''}
         ${canDelete?`<button class="danger" onclick="deleteStory('${esc(n.id)}')">Delete</button>`:''}
       </div>
@@ -996,7 +998,7 @@ $('newsForm').onsubmit=async e=>{
 
 $('submitStory').onclick=()=>saveStory('submitted');
 $('publishStory').onclick=()=>{
-  if(!['admin','editor'].includes(currentRole))return;
+  if(!['admin','managing_editor'].includes(currentRole))return;
   if(!confirm('এই News এখনই Public Website-এ Publish করতে চান?'))return;
   saveStory('published');
 };
@@ -1070,8 +1072,8 @@ window.restoreStory=async id=>{
 };
 
 window.publishToFacebook=async function(newsId){
-  if(!['admin','editor'].includes(currentRole)){
-    alert('শুধু Admin বা Editor Facebook-এ পোস্ট করতে পারবেন।');
+  if(!['admin','editor','managing_editor'].includes(currentRole)){
+    alert('শুধু Admin, Editor বা সম্পাদক Facebook-এ পোস্ট করতে পারবেন।');
     return;
   }
   if(!confirm('এই প্রকাশিত খবরটি Biswa Darpan Facebook Page-এ পোস্ট করবেন?'))return;
@@ -1147,6 +1149,7 @@ function renderUsers(){
   $('userCountAll').textContent=cachedUsers.length;
   $('userCountAdmin').textContent=count('admin');
   $('userCountEditor').textContent=count('editor');
+  $('userCountManagingEditor').textContent=count('managing_editor');
   $('userCountReporter').textContent=count('reporter');
   const search=$('userSearch').value.trim().toLowerCase();
   const roleFilter=$('userRoleFilter').value;
