@@ -573,7 +573,7 @@ function showApp(user,role,fullName="",mustChangePassword=false){
   $('appPanel').classList.remove('hidden');
   $('logout').classList.remove('hidden');
 
-  $('who').textContent=(user.email||'')+' · '+String(role||'').toUpperCase();
+  $('who').textContent=(user.email||'')+' · '+(role==='editor'?'সম্পাদক':String(role||'').toUpperCase());
 
   $('usersTabButton').classList.toggle('hidden',role!=='admin');
   $('brandingTabButton').classList.toggle('hidden',role!=='admin');
@@ -709,7 +709,6 @@ function renderNews(rows){
 
   $('newsList').innerHTML=filtered.map(n=>{
     const canDelete=currentRole==='admin'||
-      (currentRole==='editor'&&n.status!=='published')||
       (currentRole==='reporter'&&n.author_id===currentUser.id&&n.status!=='published');
 
     return `<article class="story">
@@ -725,7 +724,7 @@ function renderNews(rows){
         ${(['admin','editor'].includes(currentRole)||(currentRole==='reporter'&&n.author_id===currentUser.id&&['draft','rejected'].includes(n.status)))?`<button class="secondary" onclick="editStory('${esc(n.id)}')">Edit</button>`:''}
         ${currentRole==='reporter'&&n.author_id===currentUser.id&&n.status==='draft'?`<button onclick="quickSubmit('${esc(n.id)}')">Submit</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='submitted'?`<button onclick="setStatus('${esc(n.id)}','approved')">Approve</button><button class="danger" onclick="setStatus('${esc(n.id)}','rejected')">Reject</button>`:''}
-        ${currentRole==='admin'&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
+        ${['admin','editor'].includes(currentRole)&&n.status==='approved'?`<button onclick="setStatus('${esc(n.id)}','published')">Publish</button>`:''}
         ${['admin','editor'].includes(currentRole)&&n.status==='published'?`<button onclick="publishToFacebook('${esc(n.id)}')">Facebook-এ পোস্ট</button>`:''}
         ${canDelete?`<button class="danger" onclick="deleteStory('${esc(n.id)}')">Delete</button>`:''}
       </div>
@@ -997,7 +996,7 @@ $('newsForm').onsubmit=async e=>{
 
 $('submitStory').onclick=()=>saveStory('submitted');
 $('publishStory').onclick=()=>{
-  if(currentRole!=='admin')return;
+  if(!['admin','editor'].includes(currentRole))return;
   if(!confirm('এই News এখনই Public Website-এ Publish করতে চান?'))return;
   saveStory('published');
 };
