@@ -1247,14 +1247,22 @@ $('downloadIdCard').addEventListener('click',async()=>{
 $('printIdCard').addEventListener('click',()=>window.print());
 
 async function loadMyProfile(){
-  const {data,error}=await db.from('profiles').select('id,full_name,mobile_number,address,avatar_url,public_user_code').eq('id',currentUser.id).single();
-  if(error){msg('selfProfileMessage',error.message);return;}
-  renderDigitalIdCard(data);
+  // Support both before and after the optional public_user_code migration.
+  let result=await db.from('profiles').select('id,full_name,mobile_number,address,avatar_url,public_user_code').eq('id',currentUser.id).single();
+  if(result.error && /public_user_code|column .* does not exist/i.test(result.error.message||'')){
+    result=await db.from('profiles').select('id,full_name,mobile_number,address,avatar_url').eq('id',currentUser.id).single();
+  }
+  const {data,error}=result;
+  if(error){msg('selfProfileMessage','Profile load হয়নি: '+error.message);return;}
+  // Populate editable fields first, so a separate ID-card error cannot hide profile details.
   $('selfProfileName').value=data.full_name||'';
   $('selfProfileMobile').value=data.mobile_number||'';
   $('selfProfileAddress').value=data.address||'';
   $('selfProfilePhotoPreview').src=data.avatar_url||'';
-  const {data:requests}=await db.from('profile_change_requests').select('id,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);
+  $('selfProfilePhotoPreview').style.display=data.avatar_url?'block':'none';
+  try{await renderDigitalIdCard(data);}catch(cardError){console.warn('Digital ID card:',cardError);}
+  const {data:requests,error:requestError}=await db.from('profile_change_requests').select('id,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);
+  if(requestError){$('myProfileRequests').innerHTML='<p class="muted">Profile request history load হয়নি।</p>';return;}
   $('myProfileRequests').innerHTML=(requests||[]).map(req=>`<article class="user-card"><strong>${esc(req.status.toUpperCase())}</strong><div class="user-created">${new Date(req.created_at).toLocaleString()}</div></article>`).join('')||'<p class="muted">এখনও কোনো অনুরোধ জমা হয়নি।</p>';
 }
 
