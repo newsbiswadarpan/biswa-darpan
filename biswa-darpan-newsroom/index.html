@@ -1357,13 +1357,14 @@ document.querySelectorAll('[data-tab]').forEach(button=>{
       btn.classList.toggle('active',btn===button);
     });
 
-    ['list','compose','users','branding','trash'].forEach(name=>{
+    ['list','compose','users','branding','trash','profile'].forEach(name=>{
       $(name+'Tab').classList.toggle('hidden',tab!==name);
     });
 
     if(tab==='trash')loadTrash();
     if(tab==='branding')loadBranding();
     if(tab==='users')loadUsers();
+    if(tab==='profile')loadMyProfile();
 
     if(tab==='compose'&&!$('newsId').value)resetForm();
 
