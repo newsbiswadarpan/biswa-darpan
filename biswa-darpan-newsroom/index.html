@@ -483,10 +483,11 @@ $('backdrop').addEventListener('click',closeMobileMenu);
 /* Activity logging: RLS restricts complete log viewing to Admin. */
 async function logActivity(action,entityType='system',entityId=null,description='',metadata={}){
   if(!currentUser?.id)return;
-  const {error}=await db.from('activity_logs').insert({
-    user_id:currentUser.id,action,entity_type:entityType,
-    entity_id:entityId?String(entityId):null,description,
-    metadata:metadata&&typeof metadata==='object'?metadata:{}
+  const {error}=await db.rpc('log_user_activity',{
+    p_action:action,p_entity_type:entityType,
+    p_entity_id:entityId?String(entityId):null,
+    p_description:description,
+    p_metadata:metadata&&typeof metadata==='object'?metadata:{}
   });
   if(error)console.warn('Activity log could not be saved:',error.message);
 }
