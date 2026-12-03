@@ -1,6 +1,7 @@
 -- Require newly created team accounts to change their temporary password.
 alter table public.profiles
-  add column if not exists must_change_password boolean not null default false;
+  add column if not exists must_change_password boolean not null default false,
+  add column if not exists must_change_password_since timestamptz;
 
 -- Each user can submit profile changes for Admin approval.
 create table if not exists public.profile_change_requests (
@@ -65,9 +66,20 @@ security definer
 set search_path = public
 as $$
 begin
-  update public.profiles
-  set must_change_password = false
-  where id = auth.uid();
+  update public.profiles p
+  set must_change_password = false,
+      must_change_password_since = null
+  where p.id = auth.uid()
+    and p.must_change_password = true
+    and exists (
+      select 1 from auth.users u
+      where u.id = p.id
+        and u.updated_at > coalesce(p.must_change_password_since, p.created_at)
+    );
+
+  if not found then
+    raise exception 'Password change could not be verified. Please update your password first.';
+  end if;
 end;
 $$;
 grant execute on function public.complete_first_password_change() to authenticated;
