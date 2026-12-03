@@ -44,11 +44,14 @@ as $$
 declare
   v_profile public.profiles%rowtype;
 begin
-  if auth.uid() is null or new.user_id is distinct from auth.uid() then
+  if new.user_id is null then
+    raise exception 'Activity log requires an actor';
+  end if;
+  if auth.uid() is not null and new.user_id is distinct from auth.uid() then
     raise exception 'Activity log must belong to the signed-in user';
   end if;
 
-  select * into v_profile from public.profiles where id = auth.uid();
+  select * into v_profile from public.profiles where id = new.user_id;
   new.actor_name := coalesce(v_profile.full_name, 'Unknown user');
   new.actor_role := coalesce(v_profile.role, 'unknown');
   new.created_at := now();
@@ -142,5 +145,42 @@ create trigger news_activity_audit
 after insert or update or delete on public.news
 for each row execute function public.audit_news_activity();
 
-revoke all on public.activity_logs from anon, authenticated;\ngrant select, insert on public.activity_logs to authenticated;
-grant usage, select on sequence public.activity_logs_id_seq to authenticated;
+revoke all on public.activity_logs from anon, authenticated;\ngrant select on public.activity_logs to authenticated;
+revoke insert, update, delete on public.activity_logs from authenticated;
+
+-- Client-side event logging goes through this RPC. Actor identity is always
+-- taken from auth.uid(), never from client-provided user/name/role fields.
+create or replace function public.log_user_activity(
+  p_action text,
+  p_entity_type text default 'system',
+  p_entity_id text default null,
+  p_description text default '',
+  p_metadata jsonb default '{}'::jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+  if p_action not in (
+    'login','logout','media_uploaded','facebook_published',
+    'user_created','user_updated','user_deleted',
+    'profile_change_requested','profile_request_reviewed','branding_updated'
+  ) then
+    raise exception 'Unsupported activity action';
+  end if;
+  insert into public.activity_logs
+    (user_id,action,entity_type,entity_id,description,metadata)
+  values
+    (auth.uid(),p_action,coalesce(p_entity_type,'system'),
+     p_entity_id,left(coalesce(p_description,''),1000),
+     coalesce(p_metadata,'{}'::jsonb));
+end;
+$;
+
+revoke all on function public.log_user_activity(text,text,text,text,jsonb) from public;
+grant execute on function public.log_user_activity(text,text,text,text,jsonb) to authenticated;
