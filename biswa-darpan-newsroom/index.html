@@ -1012,7 +1012,7 @@ window.editStory=async id=>{
     return;
   }
 
-  if(!(['admin','editor'].includes(currentRole)||(currentRole==='reporter'&&data.author_id===currentUser.id&&['draft','rejected'].includes(data.status)))){
+  if(!(['admin','editor','managing_editor'].includes(currentRole)||(currentRole==='reporter'&&data.author_id===currentUser.id&&['draft','rejected'].includes(data.status)))){
     alert('এই News Edit করার অনুমতি নেই।');
     return;
   }
