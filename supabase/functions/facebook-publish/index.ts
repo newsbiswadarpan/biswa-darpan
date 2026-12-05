@@ -159,9 +159,15 @@ Deno.serve(async (req: Request) => {
       return json({ error: safeMessage }, 502);
     }
 
+    // Photo/video publishing can return a media ID in "id" and the actual
+    // Page feed post ID in "post_id". Prefer the feed post ID when available.
+    const facebookPostId = typeof graphResult.post_id === "string"
+      ? graphResult.post_id
+      : graphResult.id;
+
     const { error: saveError } = await db.from("facebook_publications").update({
       status: "posted",
-      facebook_post_id: graphResult.id,
+      facebook_post_id: facebookPostId,
       error_message: null,
       posted_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -171,11 +177,11 @@ Deno.serve(async (req: Request) => {
       return json({
         success: true,
         warning: "Facebook post succeeded, but its ID could not be saved. Check the Page before retrying.",
-        facebook_post_id: graphResult.id,
+        facebook_post_id: facebookPostId,
       }, 202);
     }
 
-    return json({ success: true, facebook_post_id: graphResult.id });
+    return json({ success: true, facebook_post_id: facebookPostId });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unexpected server error" }, 500);
   }
