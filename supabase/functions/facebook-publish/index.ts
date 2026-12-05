@@ -171,12 +171,6 @@ Deno.serve(async (req: Request) => {
         });
         graphResult = await graphResponse.json();
       }
-      graphResponse = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: params,
-      });
-      graphResult = await graphResponse.json();
     } catch {
       await db.from("facebook_publications").update({
         status: "failed",
