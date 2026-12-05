@@ -114,25 +114,63 @@ Deno.serve(async (req: Request) => {
       const coverImage = typeof story.cover_image === "string" ? story.cover_image.trim() : "";
       const videoUrl = typeof story.video_url === "string" ? story.video_url.trim() : "";
       const isVideo = Boolean(videoUrl);
-      const endpoint = isVideo
-        ? `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/videos`
-        : coverImage
-          ? `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/photos`
-          : `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/feed`;
-
       const params = new URLSearchParams({ access_token: pageToken });
       if (isVideo) {
+        const endpoint = `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/videos`;
         params.set("file_url", videoUrl);
         params.set("title", headline.slice(0, 255));
         params.set("description", message);
+        graphResponse = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params,
+        });
+        graphResult = await graphResponse.json();
       } else if (coverImage) {
-        params.set("url", coverImage);
-        params.set("caption", message);
-        params.set("published", "true");
+        // Upload the image privately first, then create an explicit Page Feed post.
+        const photoParams = new URLSearchParams({
+          access_token: pageToken,
+          url: coverImage,
+          published: "false",
+        });
+        const photoResponse = await fetch(
+          `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/photos`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: photoParams,
+          },
+        );
+        const photoResult = await photoResponse.json();
+        if (!photoResponse.ok || typeof photoResult.id !== "string") {
+          graphResponse = photoResponse;
+          graphResult = photoResult;
+        } else {
+          const feedParams = new URLSearchParams({
+            access_token: pageToken,
+            message,
+            "attached_media[0]": JSON.stringify({ media_fbid: photoResult.id }),
+          });
+          graphResponse = await fetch(
+            `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/feed`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: feedParams,
+            },
+          );
+          graphResult = await graphResponse.json();
+        }
       } else {
+        const endpoint = `https://graph.facebook.com/v27.0/${encodeURIComponent(pageId)}/feed`;
         params.set("message", message);
+        graphResponse = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params,
+        });
+        graphResult = await graphResponse.json();
       }
-
       graphResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
